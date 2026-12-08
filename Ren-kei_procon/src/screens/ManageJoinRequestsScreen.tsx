@@ -4,12 +4,15 @@
 import React, { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, SafeAreaView, ScrollView, ActivityIndicator, Modal } from 'react-native';
 import { Alert } from '../utils/alert';
-import { ChevronLeft, X, User as UserIcon, MessageSquare } from 'lucide-react-native';
-import { useNavigation, useRoute } from '@react-navigation/native';
+import { X, User as UserIcon, MessageSquare } from 'lucide-react-native';
+import { RouteProp, useNavigation, useRoute } from '@react-navigation/native';
+import { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import type { RootStackParamList } from '../navigation/AppNavigator';
 import { colors, spacing, radius, typography } from '../theme';
 import { NarutoLoader } from '../components/motifs';
-import AppMenu from '../components/AppMenu';
+import ScreenHeader from '../components/ScreenHeader';
 import VideoThumbnail from '../components/VideoThumbnail';
+import UserAvatar from '../components/UserAvatar';
 import { subscribeRenJoinRequests, updateJoinRequestStatus } from '../repositories/joinRequests';
 import { fetchUserProfile } from '../repositories/users';
 import { fetchPostsByUser } from '../repositories/posts';
@@ -25,10 +28,18 @@ const TABS: { key: Tab; label: string }[] = [
   { key: 'rejected', label: '却下' },
 ];
 
+/** 申請日時を「2026/10/1」の形にする。日時が無ければ空文字 */
+function formatDate(value: JoinRequest['createdAt']): string {
+  const v = value as { toDate?: () => Date } | undefined;
+  const date = v?.toDate ? v.toDate() : null;
+  if (!date) return '';
+  return `${date.getFullYear()}/${date.getMonth() + 1}/${date.getDate()}`;
+}
+
 /** 連の管理者が、届いた参加申請を確認して承認・却下する画面 */
 export default function ManageJoinRequestsScreen() {
-  const navigation = useNavigation<any>();
-  const route = useRoute<any>();
+  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList, 'ManageJoinRequests'>>();
+  const route = useRoute<RouteProp<RootStackParamList, 'ManageJoinRequests'>>();
   // どの連の申請を管理するか(前の画面から受け取る)
   const { renId } = route.params;
 
@@ -36,6 +47,8 @@ export default function ManageJoinRequestsScreen() {
   const [tab, setTab] = useState<Tab>('pending');
   const [requests, setRequests] = useState<JoinRequest[]>([]);
   const [applicantNames, setApplicantNames] = useState<Record<string, string>>({});
+  // 申請者のアイコン画像(uidごと。未設定なら頭文字を出す)
+  const [applicantIcons, setApplicantIcons] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
   const [processingId, setProcessingId] = useState<string | null>(null);
 
@@ -62,6 +75,8 @@ export default function ManageJoinRequestsScreen() {
                 ...prev,
                 [req.userId]: profile?.nickname || profile?.name || '不明なユーザー',
               }));
+              const icon = profile?.icon;
+              if (icon) setApplicantIcons((prev) => ({ ...prev, [req.userId]: icon }));
             })
             .catch(() => undefined);
         });
@@ -98,6 +113,15 @@ export default function ManageJoinRequestsScreen() {
     setApplicantPosts([]);
   };
 
+  /** 却下は取り消せないので、確認してから実行する */
+  const confirmReject = (req: JoinRequest) => {
+    const name = applicantNames[req.userId] ?? 'この申請者';
+    Alert.alert('申請を却下しますか？', `${name}さんの参加リクエストを却下します。`, [
+      { text: 'やめる', style: 'cancel' },
+      { text: '却下する', style: 'destructive', onPress: () => handleDecision(req.id, 'reject') },
+    ]);
+  };
+
   /** 参加リクエストを承認/却下する(FN-05) */
   const handleDecision = async (requestId: string, action: 'approve' | 'reject') => {
     setProcessingId(requestId);
@@ -120,19 +144,11 @@ export default function ManageJoinRequestsScreen() {
 
   return (
     <SafeAreaView style={styles.container}>
-      {/* ヘッダー: 戻るボタン・画面名・メニュー */}
-      <View style={styles.header}>
-        <TouchableOpacity
-          onPress={() => (navigation.canGoBack() ? navigation.goBack() : navigation.navigate('Home'))}
-          style={styles.backBtn}
-          hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-        >
-          <ChevronLeft color={colors.gold} size={22} />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>参加リクエスト管理</Text>
-        <View style={{ flex: 1 }} />
-        <AppMenu />
-      </View>
+      {/* ヘッダー(共通): 戻る・画面名・メニュー */}
+      <ScreenHeader
+        title="参加リクエスト管理"
+        onBack={() => (navigation.canGoBack() ? navigation.goBack() : navigation.navigate('Home'))}
+      />
 
       {/* 未対応・承認済み・却下のタブ */}
       <View style={styles.tabBar}>
@@ -151,36 +167,45 @@ export default function ManageJoinRequestsScreen() {
           <Text style={styles.emptyText}>該当する申請はありません</Text>
         ) : (
           requests.map((req) => (
-            // 申請1件分のカード: 申請者の名前・メッセージ・詳細へのリンクと、未対応なら承認・却下ボタン
+            // 申請1件分のカード: アイコン・名前・申請日・メッセージ・詳細へのリンクと、未対応なら下に承認・却下ボタン
             <View key={req.id} style={styles.card}>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.cardName}>{applicantNames[req.userId] ?? '読み込み中…'}</Text>
-                {req.message ? (
-                  <Text style={styles.cardMessage} numberOfLines={2}>
-                    {req.message}
-                  </Text>
-                ) : null}
-                <TouchableOpacity onPress={() => openDetail(req)}>
-                  <Text style={styles.detailLink}>プロフィール・投稿動画を見る ＞</Text>
-                </TouchableOpacity>
+              <View style={styles.cardHead}>
+                <UserAvatar
+                  size={44}
+                  name={applicantNames[req.userId] ?? '・'}
+                  iconUrl={applicantIcons[req.userId]}
+                  charStyle={styles.avatarChar}
+                />
+                <View style={styles.cardHeadBody}>
+                  <Text style={styles.cardName}>{applicantNames[req.userId] ?? '読み込み中…'}</Text>
+                  {formatDate(req.createdAt) ? <Text style={styles.cardDate}>申請日 {formatDate(req.createdAt)}</Text> : null}
+                </View>
               </View>
+              {req.message ? (
+                <Text style={styles.cardMessage} numberOfLines={3}>
+                  {req.message}
+                </Text>
+              ) : null}
+              <TouchableOpacity onPress={() => openDetail(req)} style={styles.detailLinkBtn} hitSlop={{ top: 6, bottom: 6 }}>
+                <Text style={styles.detailLink}>プロフィール・投稿動画を見る ＞</Text>
+              </TouchableOpacity>
               {tab === 'pending' && (
                 <View style={styles.cardActions}>
+                  <TouchableOpacity
+                    style={styles.rejectBtn}
+                    disabled={processingId === req.id}
+                    onPress={() => confirmReject(req)}
+                    activeOpacity={0.85}
+                  >
+                    <Text style={styles.rejectBtnText}>却下</Text>
+                  </TouchableOpacity>
                   <TouchableOpacity
                     style={styles.approveBtn}
                     disabled={processingId === req.id}
                     onPress={() => handleDecision(req.id, 'approve')}
                     activeOpacity={0.85}
                   >
-                    {processingId === req.id ? <ActivityIndicator color={colors.textOnGold} size="small" /> : <Text style={styles.approveBtnText}>承認</Text>}
-                  </TouchableOpacity>
-                  <TouchableOpacity
-                    style={styles.rejectBtn}
-                    disabled={processingId === req.id}
-                    onPress={() => handleDecision(req.id, 'reject')}
-                    activeOpacity={0.85}
-                  >
-                    <Text style={styles.rejectBtnText}>却下</Text>
+                    {processingId === req.id ? <ActivityIndicator color={colors.textOnGold} size="small" /> : <Text style={styles.approveBtnText}>承認する</Text>}
                   </TouchableOpacity>
                 </View>
               )}
@@ -244,7 +269,7 @@ export default function ManageJoinRequestsScreen() {
                     <TouchableOpacity
                       style={styles.rejectBtnLarge}
                       disabled={processingId === detailRequest.id}
-                      onPress={() => handleDecision(detailRequest.id, 'reject')}
+                      onPress={() => confirmReject(detailRequest)}
                       activeOpacity={0.85}
                     >
                       <Text style={styles.rejectBtnText}>却下する</Text>
@@ -263,47 +288,41 @@ export default function ManageJoinRequestsScreen() {
 const styles = StyleSheet.create({
   // 画面全体の背景と、戻るボタン・画面名を並べるヘッダー
   container: { flex: 1, backgroundColor: colors.indigoDeep },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.lg,
-    borderBottomWidth: 1,
-    borderColor: colors.indigoLine,
-  },
-  backBtn: { marginRight: spacing.sm },
-  headerTitle: { ...typography.titleSerif, color: colors.textPrimary, fontSize: 17 },
 
   // 「未対応」「承認済み」等を切り替えるタブ
   tabBar: { flexDirection: 'row', borderBottomWidth: 1, borderColor: colors.indigoLine },
   tabItem: { flex: 1, paddingVertical: spacing.md, alignItems: 'center' },
   tabItemActive: { borderBottomWidth: 2, borderBottomColor: colors.gold },
-  tabLabel: { ...typography.bodyStrong, color: colors.textMuted, fontSize: 12 },
+  tabLabel: { ...typography.bodyStrong, color: colors.textSecondary, fontSize: 13 },
   tabLabelActive: { color: colors.gold },
 
   // 申請一覧のスクロール部分と、0件のときの案内文
   list: { flex: 1, padding: spacing.lg },
-  emptyText: { ...typography.caption, color: colors.textMuted, textAlign: 'center', marginTop: spacing.xl },
-  // 申請1件分のカード。右側に承認・却下ボタンを並べる
+  emptyText: { ...typography.body, color: colors.textSecondary, textAlign: 'center', marginTop: spacing.xl },
+  // 申請1件分のカード。上にアイコン・名前・申請日、下に却下・承認ボタンを横に並べる
   card: {
-    flexDirection: 'row',
     backgroundColor: colors.indigo,
     borderRadius: radius.md,
     padding: spacing.md,
-    marginBottom: spacing.sm,
+    marginBottom: spacing.md,
     borderWidth: 1,
     borderColor: colors.indigoLine,
   },
-  // カードの中の申請者名・メッセージ・詳細へのリンク
-  cardName: { ...typography.bodyStrong, color: colors.textPrimary },
-  cardMessage: { ...typography.caption, color: colors.textMuted, marginTop: 4 },
-  detailLink: { ...typography.caption, color: colors.gold, fontWeight: '700', marginTop: spacing.sm },
-  // カード右側の承認(金色)・却下(枠線と朱色の文字)ボタンを縦に並べる
-  cardActions: { justifyContent: 'center', marginLeft: spacing.sm },
-  approveBtn: { backgroundColor: colors.gold, paddingHorizontal: spacing.md, paddingVertical: 8, borderRadius: radius.sm, marginBottom: spacing.sm, minWidth: 64, alignItems: 'center' },
-  approveBtnText: { ...typography.button, color: colors.textOnGold, fontSize: 13 },
-  rejectBtn: { borderWidth: 1, borderColor: colors.indigoLine, paddingHorizontal: spacing.md, paddingVertical: 8, borderRadius: radius.sm, minWidth: 64, alignItems: 'center' },
-  rejectBtnText: { ...typography.button, color: colors.aka, fontSize: 13 },
+  cardHead: { flexDirection: 'row', alignItems: 'center' },
+  cardHeadBody: { flex: 1, marginLeft: spacing.md },
+  avatarChar: { ...typography.bodyStrong, color: colors.gold, fontSize: 16 },
+  // カードの中の申請者名・申請日・メッセージ・詳細へのリンク
+  cardName: { ...typography.bodyStrong, color: colors.textPrimary, fontSize: 15 },
+  cardDate: { ...typography.caption, fontSize: 12, color: colors.textSecondary, marginTop: 2 },
+  cardMessage: { ...typography.body, color: colors.textSecondary, marginTop: spacing.sm },
+  detailLinkBtn: { alignSelf: 'flex-start', marginTop: spacing.sm },
+  detailLink: { ...typography.body, color: colors.gold, fontWeight: '700' },
+  // 却下(枠線と朱色の文字)・承認(金色)のボタン。承認を右・広めにする
+  cardActions: { flexDirection: 'row', marginTop: spacing.md, paddingTop: spacing.md, borderTopWidth: 1, borderTopColor: colors.indigoLine, gap: spacing.sm },
+  approveBtn: { flex: 2, backgroundColor: colors.gold, paddingVertical: spacing.md, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center' },
+  approveBtnText: { ...typography.button, color: colors.textOnGold, fontSize: 14 },
+  rejectBtn: { flex: 1, borderWidth: 1, borderColor: colors.aka, paddingVertical: spacing.md, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center' },
+  rejectBtnText: { ...typography.button, color: colors.aka, fontSize: 14 },
 
   // 申請者の詳細(プロフィール・直近の投稿)を見るモーダルの背景・カード
   modalOverlay: { flex: 1, backgroundColor: 'rgba(11,19,43,0.7)', justifyContent: 'flex-end' },
@@ -342,5 +361,5 @@ const styles = StyleSheet.create({
   // ダイアログ下部の大きな承認・却下ボタン
   modalActions: { flexDirection: 'row', marginTop: spacing.xl },
   approveBtnLarge: { flex: 1, backgroundColor: colors.gold, paddingVertical: spacing.md, borderRadius: radius.sm, alignItems: 'center', marginRight: spacing.sm },
-  rejectBtnLarge: { flex: 1, borderWidth: 1, borderColor: colors.indigoLine, paddingVertical: spacing.md, borderRadius: radius.sm, alignItems: 'center', marginLeft: spacing.sm },
+  rejectBtnLarge: { flex: 1, borderWidth: 1, borderColor: colors.aka, paddingVertical: spacing.md, borderRadius: radius.sm, alignItems: 'center', marginLeft: spacing.sm },
 });

@@ -22,7 +22,7 @@ import ScreenHeader from '../components/ScreenHeader';
 import UserAvatar from '../components/UserAvatar';
 import { NarutoLoader } from '../components/motifs';
 import { IconUchiwa, categoryIcon } from '../components/awaIcons';
-import { auth } from '../config/firebaseConfig';
+import { useAuth } from '../hooks/useAuth';
 import type { RootStackParamList } from '../navigation/AppNavigator';
 import {
   subscribeOtherDancers,
@@ -98,6 +98,7 @@ function targetDisplayMeta(t: InviteTarget | null): string {
 export default function RequestScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList, 'Request'>>();
   const route = useRoute<RouteProp<RootStackParamList, 'Request'>>();
+  const { uid: myUid } = useAuth();
   // 表示中のタブ / お誘い文を書いている相手(null ならダイアログを閉じる) / お誘い文 / 送信中か
   // 応答・取り消しの処理中のお誘いID(ボタンを二重に押せないようにする)
   const [tab, setTab] = useState<Tab>(route.params?.tab === 'received' ? 'received' : 'scout');
@@ -150,7 +151,6 @@ export default function RequestScreen() {
 
   // お誘いの前後でも直接やり取りできるよう、既存の1対1チャットに繋ぐ（DM）
   const chatWith = (otherUid: string, otherName: string) => {
-    const myUid = auth.currentUser?.uid;
     if (!myUid) return;
     if (otherUid === myUid) return;
     const chatId = [myUid, otherUid].sort().join('_');
@@ -264,9 +264,17 @@ export default function RequestScreen() {
           style={[styles.tabItem, tab === 'received' && styles.tabItemActive]}
           onPress={() => setTab('received')}
         >
-          <Text style={[styles.tabLabel, tab === 'received' && styles.tabLabelActive]}>
-            届いた（{pendingReceivedCount}）
-          </Text>
+          {/* 件数は「送った」と同じく全件。返事が必要なお誘いがあれば、茜色の丸で数を出す */}
+          <View style={styles.tabLabelRow}>
+            <Text style={[styles.tabLabel, tab === 'received' && styles.tabLabelActive]}>
+              届いた（{receivedReal.length}）
+            </Text>
+            {pendingReceivedCount > 0 ? (
+              <View style={styles.tabBadge} accessibilityLabel={`返事待ち${pendingReceivedCount}件`}>
+                <Text style={styles.tabBadgeText}>{pendingReceivedCount}</Text>
+              </View>
+            ) : null}
+          </View>
         </TouchableOpacity>
       </View>
 
@@ -427,7 +435,8 @@ export default function RequestScreen() {
               <Text style={styles.lead}>まだお誘いは届いていません。プロフィールを整えておくと声が掛かりやすくなります。</Text>
             ) : (
               receivedReal.map((inv) => (
-                <View key={inv.id} style={styles.sentCard}>
+                // 返事待ちのお誘いは金色の枠で目立たせる
+                <View key={inv.id} style={[styles.sentCard, inv.status === 'pending' && styles.sentCardPending]}>
                   <View style={styles.sentHead}>
                     <View style={{ flex: 1 }}>
                       <Text style={styles.sentName}>{inv.fromUserName} さんから</Text>
@@ -435,7 +444,9 @@ export default function RequestScreen() {
                     </View>
                     {inv.status !== 'pending' ? (
                       <Badge label={REAL_STATUS_LABEL[inv.status]} tone={STATUS_TONE[REAL_STATUS_LABEL[inv.status]]} />
-                    ) : null}
+                    ) : (
+                      <Badge label="返事待ち" tone="gold" />
+                    )}
                   </View>
                   <Text style={styles.sentMsg}>{inv.message}</Text>
                   <View style={styles.cardBtnRow}>
@@ -544,18 +555,21 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderColor: colors.indigoLine,
   },
-  renSearchLinkText: { ...typography.caption, color: colors.gold, fontWeight: '700', textAlign: 'center' },
+  renSearchLinkText: { ...typography.body, color: colors.gold, fontWeight: '700', textAlign: 'center' },
 
   // 「見つける」「送信済み」「受信」の3タブ
   tabBar: { flexDirection: 'row', borderBottomWidth: 1, borderColor: colors.indigoLine },
   tabItem: { flex: 1, paddingVertical: spacing.md, alignItems: 'center' },
   tabItemActive: { borderBottomWidth: 2, borderBottomColor: colors.gold },
-  tabLabel: { ...typography.bodyStrong, color: colors.textMuted, fontSize: 12 },
+  tabLabel: { ...typography.bodyStrong, color: colors.textSecondary, fontSize: 13 },
+  tabLabelRow: { flexDirection: 'row', alignItems: 'center' },
+  tabBadge: { minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 5, marginLeft: 4, backgroundColor: colors.aka, alignItems: 'center', justifyContent: 'center' },
+  tabBadgeText: { color: colors.textOnAka, fontSize: 11, fontWeight: '700' },
   tabLabelActive: { color: colors.gold },
 
   // タブの中身の余白と、説明文・登録者がいないときの案内枠
   body: { padding: spacing.lg },
-  lead: { ...typography.caption, color: colors.textMuted, marginBottom: spacing.md, lineHeight: 17 },
+  lead: { ...typography.body, color: colors.textSecondary, marginBottom: spacing.md },
   noRealNote: {
     backgroundColor: colors.indigoRaised,
     borderWidth: 1,
@@ -564,7 +578,7 @@ const styles = StyleSheet.create({
     padding: spacing.md,
     marginBottom: spacing.lg,
   },
-  noRealNoteText: { ...typography.caption, color: colors.textMuted, lineHeight: 17 },
+  noRealNoteText: { ...typography.body, color: colors.textSecondary },
 
   // キーワード検索欄と絞り込みチップの並び
   searchWrap: { marginBottom: spacing.sm },
@@ -576,9 +590,9 @@ const styles = StyleSheet.create({
     borderColor: colors.indigoLine,
     borderRadius: radius.sm,
     paddingHorizontal: spacing.md,
-    height: 40,
+    height: 44,
   },
-  searchInput: { flex: 1, marginLeft: spacing.sm, color: colors.textPrimary, ...typography.body, fontSize: 13 },
+  searchInput: { flex: 1, marginLeft: spacing.sm, color: colors.textPrimary, ...typography.body, fontSize: 14 },
   filterRow: { flexDirection: 'row', flexWrap: 'wrap', marginBottom: spacing.md },
 
   // 読み込み中の表示
@@ -602,8 +616,8 @@ const styles = StyleSheet.create({
   // カードの中の文字(名前・地域・踊りの種類・演舞名・自己紹介)
   dancerName: { ...typography.bodyStrong, color: colors.textPrimary, fontSize: 15 },
   metaRow: { flexDirection: 'row', alignItems: 'center', marginTop: 3 },
-  dancerTags: { ...typography.caption, color: colors.gold },
-  dancerNote: { ...typography.caption, color: colors.textMuted, marginTop: 4, lineHeight: 16 },
+  dancerTags: { ...typography.caption, fontSize: 12, color: colors.gold },
+  dancerNote: { ...typography.body, color: colors.textSecondary, marginTop: 4 },
 
   // カードのボタンの並び。「連に招く」は金色、送った後は灰色、「話す」は金色の枠線
   cardBtnRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: spacing.sm, marginTop: spacing.md },
@@ -614,25 +628,25 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignSelf: 'flex-start',
     marginTop: spacing.md,
-    paddingVertical: 8,
+    paddingVertical: spacing.md,
     paddingHorizontal: spacing.lg,
     borderRadius: radius.sm,
     backgroundColor: colors.gold,
   },
   inviteBtnDone: { backgroundColor: colors.indigoRaised },
-  inviteBtnText: { ...typography.button, color: colors.textOnGold, marginLeft: 6, fontSize: 12 },
-  inviteBtnTextDone: { color: colors.textMuted },
+  inviteBtnText: { ...typography.button, color: colors.textOnGold, marginLeft: 6, fontSize: 13 },
+  inviteBtnTextDone: { color: colors.textSecondary },
   chatBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 8,
+    paddingVertical: spacing.md,
     paddingHorizontal: spacing.lg,
     borderRadius: radius.sm,
     borderWidth: 1,
     borderColor: colors.gold,
   },
-  chatBtnText: { ...typography.button, color: colors.gold, marginLeft: 6, fontSize: 12 },
+  chatBtnText: { ...typography.button, color: colors.gold, marginLeft: 6, fontSize: 13 },
 
   // 送った/届いたお誘い1件分のカード(相手の名前・時刻・状態のバッジ・本文)
   sentCard: {
@@ -641,11 +655,12 @@ const styles = StyleSheet.create({
     borderColor: colors.indigoLine,
     borderRadius: radius.md,
     padding: spacing.md,
-    marginBottom: spacing.sm,
+    marginBottom: spacing.md,
   },
+  sentCardPending: { borderColor: colors.gold, backgroundColor: colors.goldSoft },
   sentHead: { flexDirection: 'row', alignItems: 'flex-start', marginBottom: spacing.sm },
   sentName: { ...typography.bodyStrong, color: colors.textPrimary },
-  sentMeta: { ...typography.caption, color: colors.textMuted, marginTop: 2 },
+  sentMeta: { ...typography.caption, fontSize: 12, color: colors.textSecondary, marginTop: 2 },
   sentMsg: { ...typography.body, color: colors.textSecondary },
 
   // お誘いの取り消し(目立たない文字のボタン)、辞退(枠線)、承諾(金色)のボタン
@@ -654,30 +669,31 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     alignSelf: 'flex-start',
     marginTop: spacing.sm,
-    paddingVertical: 4,
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.sm,
   },
   cancelBtnInRow: { marginTop: 0, alignSelf: 'center' },
-  cancelBtnText: { ...typography.caption, color: colors.textSecondary, marginLeft: 4 },
+  cancelBtnText: { ...typography.body, color: colors.textSecondary, marginLeft: 4 },
   declineBtn: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 9,
+    paddingVertical: spacing.md,
     borderRadius: radius.sm,
     borderWidth: 1,
-    borderColor: colors.indigoLine,
+    borderColor: colors.textMuted,
   },
-  declineBtnText: { ...typography.button, color: colors.textSecondary, fontSize: 12 },
+  declineBtnText: { ...typography.button, color: colors.textSecondary, fontSize: 13 },
   acceptBtn: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 9,
+    paddingVertical: spacing.md,
     borderRadius: radius.sm,
     backgroundColor: colors.gold,
   },
-  acceptBtnText: { ...typography.button, color: colors.textOnGold, fontSize: 12, marginLeft: 4 },
+  acceptBtnText: { ...typography.button, color: colors.textOnGold, fontSize: 13, marginLeft: 4 },
 
   // お誘い文を書くダイアログ。画面の下からせり上がるカードにする
   modalWrap: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(11,19,43,0.7)' },

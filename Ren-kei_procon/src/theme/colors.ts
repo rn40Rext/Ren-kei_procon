@@ -55,7 +55,7 @@ export const colors = {
   // （名前を流用すると意味が逆転してしまうため別名にしている）。
   textPrimaryOnIndigo: "#F4EBD9", // 生成り：深藍の上の本文
   textSecondaryOnIndigo: "#A9B4C9", // 藍がかった淡色：深藍の上の補足
-  textMuted: "#6C7794",
+  textMuted: "#8C97B3", // index.ts と同じ値(読みやすさのため #6C7794 から変更)
   textOnGold: "#0B132B", // 金地の上の文字
   textOnAka: "#F4EBD9", // 茜地の上の文字
 

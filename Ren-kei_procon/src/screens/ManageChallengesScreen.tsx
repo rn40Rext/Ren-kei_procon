@@ -14,14 +14,14 @@ import {
   ActivityIndicator,
 } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
-import { ChevronLeft, Flag, Plus, Trash2, Film, X } from 'lucide-react-native';
+import { Flag, Plus, Trash2, Film, X } from 'lucide-react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../navigation/AppNavigator';
 import { Alert } from '../utils/alert';
 import { colors, spacing, radius, typography } from '../theme';
 import { NarutoLoader } from '../components/motifs';
 import { Chip } from '../components/ui';
-import AppMenu from '../components/AppMenu';
+import ScreenHeader from '../components/ScreenHeader';
 import RenkeiVideo from '../components/RenkeiVideo';
 import { useAdminRens } from '../hooks/useAdminRens';
 import {
@@ -165,19 +165,11 @@ export default function ManageChallengesScreen({ navigation, route }: Props) {
 
   return (
     <SafeAreaView style={styles.container}>
-      {/* ヘッダー: 戻るボタン・画面名・メニュー */}
-      <View style={styles.header}>
-        <TouchableOpacity
-          onPress={() => (navigation.canGoBack() ? navigation.goBack() : navigation.navigate('AdminHome'))}
-          style={styles.backBtn}
-          hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-        >
-          <ChevronLeft color={colors.gold} size={22} />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>チャレンジの出題</Text>
-        <View style={{ flex: 1 }} />
-        <AppMenu />
-      </View>
+      {/* ヘッダー(共通): 戻る・画面名・メニュー */}
+      <ScreenHeader
+        title="チャレンジの出題"
+        onBack={() => (navigation.canGoBack() ? navigation.goBack() : navigation.navigate('AdminHome'))}
+      />
 
       {rensLoading ? (
         <NarutoLoader size={26} color={colors.gold} style={{ marginTop: 60, alignSelf: 'center' }} />
@@ -369,16 +361,6 @@ export default function ManageChallengesScreen({ navigation, route }: Props) {
 const styles = StyleSheet.create({
   // 画面全体の背景と、戻るボタン・画面名を並べるヘッダー
   container: { flex: 1, backgroundColor: colors.indigoDeep },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.lg,
-    borderBottomWidth: 1,
-    borderColor: colors.indigoLine,
-  },
-  backBtn: { marginRight: spacing.sm },
-  headerTitle: { ...typography.titleSerif, color: colors.textPrimary, fontSize: 17 },
 
   // スクロール部分の余白と、出題フォームを囲むカード
   list: { flex: 1, padding: spacing.lg },

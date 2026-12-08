@@ -32,7 +32,7 @@ export const colors = {
   // 文字
   textPrimary: '#F4EBD9', // 生成り：本文
   textSecondary: '#A9B4C9', // 藍がかった淡色：補足
-  textMuted: '#6C7794', // さらに沈めた色
+  textMuted: '#8C97B3', // さらに沈めた色。カード面(indigo)の上でも小さな文字が読めるよう、明るさの差 4.5:1 以上にしている(旧 #6C7794 は約 3.2:1)
   textOnGold: '#0B132B', // 金地の上の文字
   textOnAka: '#F4EBD9', // 茜地の上の文字
 

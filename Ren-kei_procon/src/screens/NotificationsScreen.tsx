@@ -3,13 +3,14 @@
  * 通知の作成はサーバ側(Cloud Functionsトリガー)のみ。ここでは購読・既読化・遷移のみ扱う。
  */
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, SafeAreaView, ScrollView, StyleSheet, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
+import { ActivityIndicator, SafeAreaView, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
+import { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import type { RootStackParamList } from '../navigation/AppNavigator';
 import {
   Bell,
   Check,
   CheckCheck,
-  ChevronLeft,
   Mail,
   MessageCircle,
   MessageSquare,
@@ -21,8 +22,8 @@ import {
   Users,
 } from 'lucide-react-native';
 import { colors, spacing, radius, typography } from '../theme';
-import { KasaGarland, NarutoLoader } from '../components/motifs';
-import AppMenu from '../components/AppMenu';
+import { NarutoLoader } from '../components/motifs';
+import ScreenHeader from '../components/ScreenHeader';
 import { useAuth } from '../hooks/useAuth';
 import { markAllNotificationsRead, markNotificationRead, subscribeNotifications } from '../repositories/notifications';
 import { fetchJoinRequest } from '../repositories/joinRequests';
@@ -54,8 +55,7 @@ function formatDateTime(value: AppNotification['createdAt']): string {
 
 /** 自分宛ての通知の一覧画面。タップで既読にして、通知の内容に合った画面へ移動する */
 export default function NotificationsScreen() {
-  const { width: SCREEN_W } = useWindowDimensions();
-  const navigation = useNavigation<any>();
+  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList, 'Notifications'>>();
   const { uid } = useAuth();
 
   // 通知の一覧 / 読み込み中か / 移動処理中の通知ID / 「すべて既読」の処理中か
@@ -208,33 +208,28 @@ export default function NotificationsScreen() {
 
   return (
     <SafeAreaView style={styles.container}>
-      {/* 画面上部の笠の飾りと、戻るボタン・画面名・「すべて既読」ボタン(未読があるときだけ)・メニューのヘッダー */}
-      <KasaGarland width={SCREEN_W} count={7} height={40} style={styles.garland} />
-      <View style={styles.header}>
-        <TouchableOpacity
-          style={styles.backBtn}
-          onPress={() => (navigation.canGoBack() ? navigation.goBack() : navigation.navigate('Home'))}
-          hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-        >
-          <ChevronLeft size={22} color={colors.gold} />
-        </TouchableOpacity>
-        <Bell size={20} color={colors.gold} style={styles.headerIcon} />
-        <Text style={styles.headerTitle}>通知</Text>
-        <View style={{ flex: 1 }} />
-        {unreadIds.length > 0 ? (
+      {/* ヘッダー(共通): 提灯の飾り・戻る・画面名・メニュー */}
+      <ScreenHeader
+        title="通知"
+        garland
+        onBack={() => (navigation.canGoBack() ? navigation.goBack() : navigation.navigate('Home'))}
+      />
+      {/* 未読があるときだけ、バーの下に未読の数と「すべて既読にする」を出す */}
+      {unreadIds.length > 0 ? (
+        <View style={styles.markAllRow}>
+          <Text style={styles.markAllCount}>未読 {unreadIds.length} 件</Text>
           <TouchableOpacity style={styles.markAllBtn} onPress={onMarkAllRead} disabled={markingAll} activeOpacity={0.85}>
             {markingAll ? (
               <ActivityIndicator size="small" color={colors.gold} />
             ) : (
               <>
-                <CheckCheck size={14} color={colors.gold} />
-                <Text style={styles.markAllText}>すべて既読</Text>
+                <CheckCheck size={15} color={colors.gold} />
+                <Text style={styles.markAllText}>すべて既読にする</Text>
               </>
             )}
           </TouchableOpacity>
-        ) : null}
-        <AppMenu />
-      </View>
+        </View>
+      ) : null}
 
       {/* 通知の一覧。読み込み中・0件の場合は案内を出す */}
       {loading ? (
@@ -296,22 +291,13 @@ export default function NotificationsScreen() {
 const styles = StyleSheet.create({
   // 画面全体の背景と、上部の笠の飾り
   container: { flex: 1, backgroundColor: colors.indigoDeep },
-  garland: { backgroundColor: colors.indigoDeep },
   // ヘッダー。「戻る」・ベルアイコン・タイトル・「すべて既読」・メニューを横一列に並べる
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.lg,
-    borderBottomWidth: 1,
-    borderColor: colors.indigoLine,
-  },
-  backBtn: { marginRight: spacing.sm },
-  headerIcon: { marginRight: spacing.sm },
-  headerTitle: { ...typography.titleSerif, color: colors.textPrimary },
   // 「すべて既読」ボタン(金色の文字)
-  markAllBtn: { flexDirection: 'row', alignItems: 'center', marginRight: spacing.md },
-  markAllText: { ...typography.caption, color: colors.gold, fontWeight: '700', marginLeft: 4 },
+  // バーの下の「未読◯件・すべて既読にする」の行
+  markAllRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: spacing.lg, paddingVertical: spacing.sm, borderBottomWidth: 1, borderColor: colors.indigoLine },
+  markAllCount: { ...typography.body, color: colors.textSecondary },
+  markAllBtn: { flexDirection: 'row', alignItems: 'center', paddingVertical: spacing.sm, paddingHorizontal: spacing.md, borderWidth: 1, borderColor: colors.gold, borderRadius: radius.sm },
+  markAllText: { ...typography.button, color: colors.gold, marginLeft: 4 },
 
   // 通知が0件のときの表示(画面の中央にベルと案内文)
   emptyState: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingBottom: 80 },
@@ -348,6 +334,6 @@ const styles = StyleSheet.create({
   cardTitle: { ...typography.bodyStrong, color: colors.textPrimary },
   cardTitleUnread: { fontWeight: '900' },
   cardText: { ...typography.caption, color: colors.textSecondary, marginTop: 2 },
-  cardTime: { ...typography.caption, color: colors.textMuted, marginTop: spacing.sm, fontSize: 10 },
+  cardTime: { ...typography.caption, color: colors.textMuted, marginTop: spacing.sm, fontSize: 12 },
   markOneBtn: { padding: 4, marginLeft: spacing.sm },
 });

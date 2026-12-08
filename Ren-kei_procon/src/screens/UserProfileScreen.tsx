@@ -1,30 +1,34 @@
 import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, SafeAreaView } from 'react-native';
-import { MessageCircle, UserPlus, ChevronLeft } from 'lucide-react-native';
-import { auth } from '../config/firebaseConfig';
+import { MessageCircle, UserPlus } from 'lucide-react-native';
+import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+import type { RootStackParamList } from '../navigation/AppNavigator';
+import { useAuth } from '../hooks/useAuth';
+import ScreenHeader from '../components/ScreenHeader';
 import { colors, spacing, radius, typography } from '../theme';
 import UserAvatar from '../components/UserAvatar';
 import { useUserIcons } from '../hooks/useUserIcons';
 
 // 他のユーザーのプロフィール画面。名前とアイコンを表示し、自分自身のページでなければ
 // 「メッセージを送る」「連にお誘いする」の2つのボタンを出す。
-export default function UserProfileScreen({ route, navigation }: any) {
+export default function UserProfileScreen({ route, navigation }: NativeStackScreenProps<RootStackParamList, 'UserProfile'>) {
   // 前の画面から渡される、表示対象ユーザーのIDと表示名
   const { userId, userName } = route.params;
   const userIcons = useUserIcons([userId]);
-  const currentUser = auth.currentUser;
+  const { uid: myUid } = useAuth();
   // 表示中のプロフィールが自分自身のものかどうか。自分自身には
   // メッセージ・お誘いのボタンを出さないようにするために使う
-  const isSelf = currentUser?.uid === userId;
+  const isSelf = myUid === userId;
 
   // 相手とのチャット画面を開く。isScoutがtrueのときは「連へのお誘い」用の
   // 定型文を、入力欄にあらかじめ入れた状態で開く。
   const startChat = (isScout: boolean) => {
+    if (!myUid) return;
     // チャットの部屋ID(chatId)を決める。自分と相手、2人のUIDを文字列として
     // 昇順に並べ、"_"でつなげて1つの文字列にする。
     // こうすることで、どちらが先に話しかけても同じchatIdになり、
     // 2人が別々のチャットを作ってしまうことを防げる。
-    const chatId = [currentUser?.uid, userId].sort().join('_');
+    const chatId = [myUid, userId].sort().join('_');
     // チャット画面へ移動する。チャットID・相手の表示名・入力欄に最初から
     // 入れておく文章(isScoutがtrueなら定型のお誘い文、falseなら空)を渡す。
     navigation.navigate('Chat', {
@@ -36,12 +40,13 @@ export default function UserProfileScreen({ route, navigation }: any) {
 
   return (
     <SafeAreaView style={styles.container}>
-      {/* 「戻る」ボタン。押すと前の画面に戻る */}
-      <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
-        <ChevronLeft color={colors.gold} size={22} />
-        <Text style={styles.backText}>戻る</Text>
-      </TouchableOpacity>
+      {/* ヘッダー(共通): 戻る・画面名・メニュー */}
+      <ScreenHeader
+        title="踊り手のプロフィール"
+        onBack={() => (navigation.canGoBack() ? navigation.goBack() : navigation.navigate('Home'))}
+      />
 
+      <View style={styles.body}>
       <View style={styles.profileCard}>
         {/* プロフィールのアイコンを丸い枠の中に表示する。アイコンが無いときは表示名の先頭1文字
             (表示名が空のときは「阿」の字)を表示する */}
@@ -66,16 +71,16 @@ export default function UserProfileScreen({ route, navigation }: any) {
           </View>
         )}
       </View>
+      </View>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   // 画面全体。濃い藍色の背景いっぱいに広げ、周りに余白を取る
-  container: { flex: 1, backgroundColor: colors.indigoDeep, padding: spacing.lg },
-  // 「戻る」ボタン。矢印アイコンと文字を横に並べる
-  backBtn: { flexDirection: 'row', alignItems: 'center', marginBottom: spacing.lg },
-  backText: { ...typography.caption, color: colors.gold, marginLeft: 2 },
+  container: { flex: 1, backgroundColor: colors.indigoDeep },
+  // バーの下の中身の余白
+  body: { padding: spacing.lg },
   // プロフィール情報をまとめて囲むカード。角を丸め、薄い線で枠を付け、中の要素を中央寄せにする
   profileCard: {
     backgroundColor: colors.indigo,

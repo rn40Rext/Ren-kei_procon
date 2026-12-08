@@ -17,6 +17,7 @@ import {
 import { Alert } from '../utils/alert';
 import { Users, MapPin, Plus, X, Megaphone, CalendarDays, Search, ChevronLeft, ChevronRight, Shield, LogOut } from 'lucide-react-native';
 import { RouteProp, useNavigation, useRoute } from '@react-navigation/native';
+import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { colors, spacing, radius, typography } from '../theme';
 import { Badge } from '../components/ui';
 import AppMenu from '../components/AppMenu';
@@ -48,7 +49,7 @@ function formatDate(value: any): string {
 /** マイ連の画面。所属する連の基本情報・活動情報・お知らせを見る。連の作成・脱退もここから行う */
 export default function GroupScreen() {
   const { width: SCREEN_W } = useWindowDimensions();
-  const navigation = useNavigation<any>();
+  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList, 'Group'>>();
   const route = useRoute<RouteProp<RootStackParamList, 'Group'>>();
   const requestedRenId = route.params?.renId; // 今選んでいる連のID。複数の連に入っている人が切り替えられる
   // 自分が所属する連の一覧 / 表示中の連 / その連の活動情報とお知らせ

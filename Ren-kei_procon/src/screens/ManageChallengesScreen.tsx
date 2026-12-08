@@ -459,5 +459,5 @@ const styles = StyleSheet.create({
     borderColor: colors.indigoLine,
   },
   itemTitle: { ...typography.bodyStrong, color: colors.textPrimary },
-  itemMeta: { ...typography.caption, color: colors.textMuted, marginTop: 4, fontSize: 10 },
+  itemMeta: { ...typography.caption, color: colors.textMuted, marginTop: 4, fontSize: 12 },
 });

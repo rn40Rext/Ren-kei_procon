@@ -6,13 +6,15 @@
 import React from 'react';
 import { View, Text, StyleSheet, SafeAreaView } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
+import { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import type { RootStackParamList } from '../navigation/AppNavigator';
 import ScreenHeader from '../components/ScreenHeader';
 import { KumihimoRule } from '../components/motifs';
 import { colors, spacing, typography } from '../theme';
 
 /** お問い合わせ画面(準備中の案内だけを出す) */
 export default function ConatctInfoScreen() {
-  const navigation = useNavigation<any>();
+  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList, 'ContactInfo'>>();
   return (
     <SafeAreaView style={styles.container}>
       {/* ヘッダー(共通): 戻るボタン・画面名・メニュー */}

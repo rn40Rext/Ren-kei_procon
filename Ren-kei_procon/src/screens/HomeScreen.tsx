@@ -1195,7 +1195,7 @@ const styles = StyleSheet.create({
     height: 46,
   },
   postBarText: { ...typography.button, color: colors.textOnGold, fontSize: 14 },
-  logoSub: { ...typography.caption, color: colors.textMuted, fontSize: 9, marginTop: 3 },
+  logoSub: { ...typography.caption, color: colors.textMuted, fontSize: 10, marginTop: 3 },
 
   // 「阿波おどり本番まで あと◯日」のチップ
   countdownChip: {
@@ -1273,7 +1273,7 @@ const styles = StyleSheet.create({
   otherMineThumb: { width: '100%', height: 78, backgroundColor: colors.indigoRaised, borderRadius: radius.sm, overflow: 'hidden' },
   otherMineThumbVideo: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 },
   otherMineTitle: { ...typography.caption, color: colors.textPrimary, fontWeight: '700', marginTop: spacing.sm },
-  otherMineMeta: { ...typography.caption, color: colors.textMuted, fontSize: 10, marginTop: 2 },
+  otherMineMeta: { ...typography.caption, color: colors.textMuted, fontSize: 12, marginTop: 2 },
 
   // まだ投稿がないときのカード(中央に案内文と金色のボタン)
   emptyHero: {
@@ -1331,7 +1331,7 @@ const styles = StyleSheet.create({
     paddingVertical: 3,
     borderRadius: radius.sm,
   },
-  catChipText: { ...typography.caption, color: colors.goldBright, fontSize: 9, fontWeight: '700', marginLeft: 4 },
+  catChipText: { ...typography.caption, color: colors.goldBright, fontSize: 10, fontWeight: '700', marginLeft: 4 },
   chChipRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   chBadge: {
     alignSelf: 'flex-start',
@@ -1340,7 +1340,7 @@ const styles = StyleSheet.create({
     paddingVertical: 3,
     borderRadius: radius.sm,
   },
-  chBadgeText: { ...typography.caption, color: colors.textOnAka, fontSize: 9, fontWeight: '700', letterSpacing: 1 },
+  chBadgeText: { ...typography.caption, color: colors.textOnAka, fontSize: 10, fontWeight: '700', letterSpacing: 1 },
   // 出題者の行(頭文字の紋・名前と役職)
   chPoster: { flexDirection: 'row', alignItems: 'center', marginTop: spacing.sm, minHeight: 22 },
   chPosterInitial: { ...typography.caption, color: colors.gold, fontSize: 8, fontWeight: '700' },
@@ -1422,7 +1422,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.sm,
     margin: 4,
   },
-  feedKimeText: { ...typography.caption, color: colors.goldBright, fontSize: 9, fontWeight: '700' },
+  feedKimeText: { ...typography.caption, color: colors.goldBright, fontSize: 10, fontWeight: '700' },
   // カード右側: 題名・投稿者の行・タグ・拍手とコメントの数(拍手済みは朱色)
   feedBody: { flex: 1, marginLeft: spacing.md },
   feedCardTitle: { ...typography.bodyStrong, color: colors.textPrimary },
@@ -1466,7 +1466,7 @@ const styles = StyleSheet.create({
   modalPickerVideo: { width: '100%', height: '100%' },
   modalPickerSide: { flex: 1, paddingHorizontal: spacing.md, justifyContent: 'center', alignItems: 'center' },
   modalPickerText: { ...typography.caption, color: colors.gold, marginTop: spacing.sm },
-  modalPickerHint: { ...typography.caption, color: colors.textMuted, fontSize: 10, lineHeight: 15, marginBottom: spacing.md },
+  modalPickerHint: { ...typography.caption, color: colors.textMuted, fontSize: 12, lineHeight: 17, marginBottom: spacing.md },
   // 「今すぐ撮る」「ライブラリから選ぶ」のボタン(金色の枠)と「撮り直す」のリンク
   pickRow: { flexDirection: 'row', gap: spacing.sm, marginBottom: spacing.sm },
   pickBtn: {

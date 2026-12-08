@@ -16,16 +16,19 @@ import {
   KeyboardAvoidingView,
   Platform,
 } from 'react-native';
-import { Send, ChevronLeft } from 'lucide-react-native';
+import { Send } from 'lucide-react-native';
+import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+import type { RootStackParamList } from '../navigation/AppNavigator';
+import ScreenHeader from '../components/ScreenHeader';
 import { subscribeChatMessages, sendChatMessage } from '../repositories/chats';
 import { useAuth } from '../hooks/useAuth';
-import { HeaderSeam, KumihimoRule } from '../components/motifs';
+import { KumihimoRule } from '../components/motifs';
 import { IconMakimono } from '../components/awaIcons';
 import { colors, spacing, radius, typography } from '../theme';
 import type { ChatMessage } from '../types/firestore';
 
 /** 2人の間でメッセージをやり取りする画面(仕様書にない、試作だけの機能) */
-export default function ChatScreen({ route, navigation }: any) {
+export default function ChatScreen({ route, navigation }: NativeStackScreenProps<RootStackParamList, 'Chat'>) {
   // どの会話を開くか(会話ID)と相手の名前(前の画面から受け取る)
   const { chatId, recipientName, initialMessage } = route.params;
   const { uid } = useAuth();
@@ -60,14 +63,12 @@ export default function ChatScreen({ route, navigation }: any) {
 
   return (
     <SafeAreaView style={styles.container}>
-      {/* ヘッダー: 戻るボタンと「◯◯ さんとの連絡」 */}
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
-          <ChevronLeft color={colors.gold} size={22} />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle} numberOfLines={1}>{recipientName} さんとの連絡</Text>
-      </View>
-      <HeaderSeam />
+      {/* ヘッダー(共通): 戻る・相手の名前・メニュー */}
+      <ScreenHeader
+        title={`${recipientName} さん`}
+        note="1対1の連絡"
+        onBack={() => (navigation.canGoBack() ? navigation.goBack() : navigation.navigate('Home'))}
+      />
 
       {/* inverted: 一覧を上下逆にして、新しいメッセージが画面の下に来るようにする。
           そのためメッセージは新しい順(最新が先頭)で渡す前提 */}
@@ -122,16 +123,6 @@ export default function ChatScreen({ route, navigation }: any) {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.indigoDeep },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    padding: spacing.md,
-    borderBottomWidth: 1,
-    borderColor: colors.indigoLine,
-  },
-  // 相手の名前(長いときは1行で省略)
-  headerTitle: { ...typography.headingSerif, color: colors.textPrimary, flex: 1 },
   // FlatListが inverted で上下反転しているので、空状態の表示を逆さまにして元に戻す
   empty: { alignItems: 'center', paddingHorizontal: spacing.xl, transform: [{ scaleY: -1 }] },
   emptyText: { ...typography.bodyStrong, color: colors.textPrimary, marginTop: spacing.md },

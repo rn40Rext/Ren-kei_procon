@@ -10,6 +10,8 @@ import {
 } from 'react-native';
 import { Alert } from '../utils/alert';
 import { useNavigation } from '@react-navigation/native';
+import { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import type { RootStackParamList } from '../navigation/AppNavigator';
 import { ChevronRight, Settings, Mail, LogOut, ShieldCheck, Camera, TrendingUp } from 'lucide-react-native';
 import { IconWagasa, IconEnbuPlay } from '../components/awaIcons';
 import { signOut } from 'firebase/auth';
@@ -37,7 +39,7 @@ const ROLE_LABEL: Record<Role, string> = {
 
 /** 稽古手帳(マイページ)。プロフィール編集・稽古実績の集計・各種管理画面への導線をまとめる */
 export default function MypageScreen() {
-  const navigation = useNavigation<any>();
+  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList, 'Mypage'>>();
   const { uid } = useAuth();
 
   // 稽古の記録(analysisResults)から実データで集計する。以前は固定の見本値だった
@@ -376,7 +378,7 @@ const styles = StyleSheet.create({
     borderColor: colors.indigoLine,
     backgroundColor: colors.indigoRaised,
   },
-  roleBadgeText: { ...typography.caption, color: colors.gold, fontSize: 10 },
+  roleBadgeText: { ...typography.caption, color: colors.gold, fontSize: 11 },
   profileText: { ...typography.body, color: colors.textSecondary, textAlign: 'center', marginTop: spacing.sm },
   editText: { textAlign: 'center', ...typography.caption, color: colors.textMuted, marginTop: 4 },
 

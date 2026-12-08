@@ -12,7 +12,7 @@ import { colors, spacing, radius, typography } from '../theme';
 import { NarutoLoader } from '../components/motifs';
 import ScreenHeader from '../components/ScreenHeader';
 import UserAvatar from '../components/UserAvatar';
-import { auth } from '../config/firebaseConfig';
+import { useAuth } from '../hooks/useAuth';
 import { subscribeActiveMembers, updateMemberRole, removeMember } from '../repositories/renMembership';
 import { fetchUserProfile } from '../repositories/users';
 import type { RenMember } from '../types/firestore';
@@ -41,7 +41,7 @@ export default function MemberManagementScreen() {
   const route = useRoute<RouteProp<RootStackParamList, 'MemberManagement'>>();
   // どの連のメンバーを管理するか(前の画面から受け取る)
   const { renId } = route.params;
-  const currentUid = auth.currentUser?.uid;
+  const { uid: currentUid } = useAuth();
 
   // メンバー一覧と、名前などを出すためのプロフィール(uidごと)
   const [members, setMembers] = useState<RenMember[]>([]);

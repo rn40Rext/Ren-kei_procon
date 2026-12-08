@@ -180,6 +180,6 @@ const styles = StyleSheet.create({
   itemCard: { backgroundColor: colors.indigo, borderRadius: radius.md, padding: spacing.md, marginBottom: spacing.sm, borderWidth: 1, borderColor: colors.indigoLine },
   // お知らせカードの中のタイトル・配信日時・本文
   itemTitle: { ...typography.bodyStrong, color: colors.textPrimary },
-  itemMeta: { ...typography.caption, color: colors.textMuted, marginTop: 4, fontSize: 10 },
+  itemMeta: { ...typography.caption, color: colors.textMuted, marginTop: 4, fontSize: 12 },
   itemBody: { ...typography.body, color: colors.textSecondary, marginTop: spacing.sm, lineHeight: 18 },
 });

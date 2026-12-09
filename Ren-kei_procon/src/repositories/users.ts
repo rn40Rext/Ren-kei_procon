@@ -15,13 +15,17 @@ export interface UserProfileInput {
 /**
  * 新規登録時にusers/{uid}を作成する(#39)。
  * roleは必ず'user'で作る。昇格はクライアントからできない(firestore.rulesで保護)。
+ *
+ * メールアドレス(mail)は、ここに保存しない。users はログインした全員が読めるため、
+ * 保存すると全ユーザーのメールアドレスが誰にでも読めてしまう。メールアドレスは
+ * Firebase Authentication 側が正で、本人の分は auth.currentUser.email から取れる。
+ * 他人の分が必要になったときは、Cloud Functions(Admin SDK)から取ること。
  */
 export async function createUserDocument(uid: string, email: string | null): Promise<void> {
   await setDoc(doc(db, 'users', uid), {
     uid,
     name: email?.split('@')[0] || '',
     nickname: '',
-    mail: email || '',
     icon: '',
     profile: '',
     danceStyle: null,

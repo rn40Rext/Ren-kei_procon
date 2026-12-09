@@ -10,6 +10,8 @@ import {
   useWindowDimensions,
 } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
+import { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import type { RootStackParamList } from '../navigation/AppNavigator';
 import { X, Menu, ChevronRight } from 'lucide-react-native';
 import { colors, spacing, radius, typography } from '../theme';
 import { ChochinGarland } from './motifs';
@@ -23,8 +25,8 @@ import {
 import { useAuth } from '../hooks/useAuth';
 import { subscribeUnreadNotificationCount } from '../repositories/notifications';
 
-/** メニューから移動できる画面の名前 */
-type NavKey = 'Home' | 'Scoring' | 'Mypage' | 'Request' | 'Tutorial';
+/** メニューから移動できる画面の名前(パラメータなしで開ける画面に限る) */
+type NavKey = Extract<keyof RootStackParamList, 'Home' | 'Scoring' | 'Mypage' | 'Request' | 'Tutorial'>;
 
 /** メニューに並べるリンク(表示名・説明・アイコン)。上から順に表示する */
 const LINKS: { key: NavKey; label: string; note: string; Icon: typeof IconUchiwa }[] = [
@@ -47,7 +49,7 @@ export default function AppMenu({
   children?: React.ReactNode;
   tint?: string;
 }) {
-  const navigation = useNavigation<any>();
+  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const route = useRoute();
   const [open, setOpen] = useState(false);
   const { width: windowWidth } = useWindowDimensions();

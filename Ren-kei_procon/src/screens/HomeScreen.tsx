@@ -387,11 +387,13 @@ export default function HomeScreen({ navigation, route }: Props) {
   // 「はじめての方へ」カードを出すか。チュートリアルを見終わる・× で閉じるまで出す(端末に保存)。
   // チュートリアルから戻ってきたときに消えるよう、画面が表示されるたびに読み直す
   const [showTutorialCard, setShowTutorialCard] = useState(false);
+  // × を押したら、押す前に始まった読み込みの結果でカードが出直さないようにする
+  const tutorialDismissedRef = useRef(false);
   useFocusEffect(
     useCallback(() => {
       let active = true;
       loadTutorialProgress().then((p) => {
-        if (active) setShowTutorialCard(!p.completed && !p.dismissed);
+        if (active && !tutorialDismissedRef.current) setShowTutorialCard(!p.completed && !p.dismissed);
       });
       return () => {
         active = false;
@@ -399,6 +401,7 @@ export default function HomeScreen({ navigation, route }: Props) {
     }, []),
   );
   const closeTutorialCard = () => {
+    tutorialDismissedRef.current = true;
     setShowTutorialCard(false);
     dismissTutorialCard();
   };

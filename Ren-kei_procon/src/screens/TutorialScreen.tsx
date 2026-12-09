@@ -5,9 +5,9 @@
  * ステップの中身と動画は src/features/tutorial/steps.ts で管理する(動画が無いステップは「動画準備中」)。
  * 見終わったかどうかは端末に保存する(バックエンドは使わない)。
  */
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { SafeAreaView, ScrollView, StyleSheet, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { ChevronLeft, ChevronRight } from 'lucide-react-native';
 import type { RootStackParamList } from '../navigation/AppNavigator';
@@ -27,6 +27,14 @@ export default function TutorialScreen() {
   const total = TUTORIAL_STEPS.length;
   const step = TUTORIAL_STEPS[index];
   const last = isLast(index, total);
+
+  // メニューなどから開き直したときは、いつも1ステップ目から見せる(AC-2)。
+  // メニューは開いている画面へ戻る動き(pop)なので、前回の続きのステップが残らないようにする
+  useFocusEffect(
+    useCallback(() => {
+      setIndex(0);
+    }, []),
+  );
 
   // 最後のステップまで来たら「見終わった」を端末に記録する(ホームのカードを出さなくなる)
   useEffect(() => {
@@ -92,7 +100,7 @@ export default function TutorialScreen() {
           <View style={styles.finish}>
             <TouchableOpacity
               style={styles.ctaBtn}
-              onPress={() => navigation.navigate('Scoring')}
+              onPress={() => navigation.navigate('Scoring', undefined, { pop: true })}
               activeOpacity={0.85}
               accessibilityRole="button"
             >
@@ -108,7 +116,7 @@ export default function TutorialScreen() {
             <View style={styles.nextCard}>
               <Text style={styles.nextTitle}>② 師匠からのチャレンジに挑戦する</Text>
               <Text style={styles.nextText}>ホームの「師匠からのチャレンジ」で、連の師匠が出したお題のお手本に挑戦できます。</Text>
-              <TouchableOpacity style={styles.homeBtn} onPress={() => navigation.navigate('Home')} activeOpacity={0.85}>
+              <TouchableOpacity style={styles.homeBtn} onPress={() => navigation.navigate('Home', undefined, { pop: true })} activeOpacity={0.85}>
                 <Text style={styles.homeBtnText}>ホームへ</Text>
                 <ChevronRight size={16} color={colors.gold} />
               </TouchableOpacity>

@@ -48,6 +48,11 @@ export default function AnalysisScreen() {
       {/* ヘッダー(共通): 画面名と注釈・メニュー */}
       <ScreenHeader title="自主稽古・演舞解析" note={`踊りを撮って、${lexicon.aiAdvice}を受ける`} garland />
 
+      {/* 踊り方が分からない人向けに、チュートリアルへの案内を出す */}
+      <TouchableOpacity style={styles.tutorialLink} onPress={() => navigation.navigate('Tutorial')} activeOpacity={0.85}>
+        <Text style={styles.tutorialLinkText}>はじめての方は　踊り方をお手本で見る ›</Text>
+      </TouchableOpacity>
+
       {/* チャレンジへの挑戦として採点するときは、どのお題かを出しておく */}
       {challengeId ? (
         <View style={styles.challengeBanner}>
@@ -129,6 +134,15 @@ const styles = StyleSheet.create({
   // 画面全体の背景と、アイコン・画面名・説明を並べるヘッダー
   container: { flex: 1, backgroundColor: colors.indigoDeep },
   // チャレンジに挑戦中であることを示す帯(朱色の枠)
+  // チュートリアルへの案内の帯(薄い金色の背景。リクエスト画面の「連を探す」帯と同じ見た目)
+  tutorialLink: {
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.sm,
+    backgroundColor: colors.goldSoft,
+    borderBottomWidth: 1,
+    borderColor: colors.indigoLine,
+  },
+  tutorialLinkText: { ...typography.body, color: colors.gold, fontWeight: '700', textAlign: 'center' },
   challengeBanner: {
     marginHorizontal: spacing.lg,
     marginTop: spacing.md,

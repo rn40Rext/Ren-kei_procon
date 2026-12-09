@@ -47,6 +47,7 @@ docs/specs/
 | spec | 内容 | 対応イシュー | 状態 |
 | --- | --- | --- | --- |
 | [001-hand-height-realtime](001-hand-height-realtime/requirements.md) | カメラ → 姿勢推定 → RULE-01 手の高さ判定 → リアルタイム表示（Prototype 1 の縦の導線） | #13 #14 #15 #16 | requirements 承認済み（ケース B+C） |
+| [002-beginner-tutorial](002-beginner-tutorial/requirements.md) | 踊ったことのない人向けのチュートリアル（お手本動画のステップ表示 → AI 採点へ）。バックエンド変更なし | 未作成 | 実装済み（ブランチ `feat/ui-improvement`、requirements/design/tasks は未承認のまま実装。ケース A） |
 
 ## 粒度の目安
 

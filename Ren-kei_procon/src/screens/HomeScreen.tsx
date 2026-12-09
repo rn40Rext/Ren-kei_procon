@@ -1,4 +1,5 @@
-import React, { useRef, useState, useMemo, useEffect } from 'react';
+import React, { useRef, useState, useMemo, useEffect, useCallback } from 'react';
+import { useFocusEffect } from '@react-navigation/native';
 import {
   View,
   Text,
@@ -60,6 +61,8 @@ import {
 } from '../repositories/challenges';
 import type { ChallengeDoc } from '../types/firestore';
 import { formatAiScore } from '../features/analysis/format';
+import { dismissTutorialCard, loadTutorialProgress } from '../features/tutorial/progress';
+import { TUTORIAL_STEPS } from '../features/tutorial/steps';
 
 /* ------------------------------------------------------------------ */
 /* 華やか演出：再生ボタンの波紋 / 動く火の粉 / 押下演出 */
@@ -381,6 +384,25 @@ export default function HomeScreen({ navigation, route }: Props) {
 
   const uid = auth.currentUser?.uid;
 
+  // 「はじめての方へ」カードを出すか。チュートリアルを見終わる・× で閉じるまで出す(端末に保存)。
+  // チュートリアルから戻ってきたときに消えるよう、画面が表示されるたびに読み直す
+  const [showTutorialCard, setShowTutorialCard] = useState(false);
+  useFocusEffect(
+    useCallback(() => {
+      let active = true;
+      loadTutorialProgress().then((p) => {
+        if (active) setShowTutorialCard(!p.completed && !p.dismissed);
+      });
+      return () => {
+        active = false;
+      };
+    }, []),
+  );
+  const closeTutorialCard = () => {
+    setShowTutorialCard(false);
+    dismissTutorialCard();
+  };
+
   // 未読通知の数をリアルタイム購読する(ヘッダーのベルに数字を出す)
   const [unreadCount, setUnreadCount] = useState(0);
   useEffect(() => {
@@ -642,6 +664,24 @@ export default function HomeScreen({ navigation, route }: Props) {
           useNativeDriver: true,
         })}
       >
+        {/* はじめての方へ: チュートリアルへの入口(見終わる・× で閉じるまで表示) */}
+        {showTutorialCard ? (
+          <View style={styles.tutorialCard}>
+            <View style={styles.tutorialHead}>
+              <IconUchiwa size={22} color={colors.gold} />
+              <Text style={styles.tutorialTitle}>　はじめての方へ</Text>
+              <View style={{ flex: 1 }} />
+              <TouchableOpacity onPress={closeTutorialCard} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }} accessibilityLabel="閉じる">
+                <X size={18} color={colors.textSecondary} />
+              </TouchableOpacity>
+            </View>
+            <Text style={styles.tutorialText}>阿波踊りの基本を、お手本動画で{TUTORIAL_STEPS.length}ステップで覚えよう</Text>
+            <TouchableOpacity style={styles.tutorialBtn} onPress={() => navigation.navigate('Tutorial')} activeOpacity={0.85}>
+              <Text style={styles.tutorialBtnText}>チュートリアルを見る</Text>
+            </TouchableOpacity>
+          </View>
+        ) : null}
+
         {/* 自分が投稿した演舞(最新の1件を動画で大きく見せる) */}
         {hero ? (
           <View style={styles.hero}>
@@ -1187,6 +1227,21 @@ const styles = StyleSheet.create({
 
   // スクロール部分の下の余白と、区切りの上下の余白
   scrollContent: { paddingBottom: spacing.xl },
+  // 「はじめての方へ」カード(金の枠・淡い金の下地)
+  tutorialCard: {
+    margin: spacing.lg,
+    marginBottom: 0,
+    padding: spacing.lg,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.gold,
+    backgroundColor: colors.goldSoft,
+  },
+  tutorialHead: { flexDirection: 'row', alignItems: 'center' },
+  tutorialTitle: { ...typography.headingSerif, color: colors.textPrimary },
+  tutorialText: { ...typography.body, fontSize: 14, color: colors.textPrimary, marginTop: spacing.sm },
+  tutorialBtn: { marginTop: spacing.md, backgroundColor: colors.gold, borderRadius: radius.sm, paddingVertical: spacing.md, alignItems: 'center' },
+  tutorialBtnText: { ...typography.button, fontSize: 14, color: colors.textOnGold },
   divider: { marginTop: spacing.xxl, marginBottom: spacing.xs },
   dividerWrap: { marginTop: spacing.xxl, marginBottom: spacing.xs },
   sectionAfterDivider: { marginTop: spacing.md },

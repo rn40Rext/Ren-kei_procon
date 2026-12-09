@@ -24,7 +24,7 @@ import { useAuth } from '../hooks/useAuth';
 import { subscribeUnreadNotificationCount } from '../repositories/notifications';
 
 /** メニューから移動できる画面の名前 */
-type NavKey = 'Home' | 'Scoring' | 'Mypage' | 'Request';
+type NavKey = 'Home' | 'Scoring' | 'Mypage' | 'Request' | 'Tutorial';
 
 /** メニューに並べるリンク(表示名・説明・アイコン)。上から順に表示する */
 const LINKS: { key: NavKey; label: string; note: string; Icon: typeof IconUchiwa }[] = [
@@ -32,6 +32,7 @@ const LINKS: { key: NavKey; label: string; note: string; Icon: typeof IconUchiwa
   { key: 'Request', label: 'リクエスト', note: '未所属の踊り手を見つけて連に招く・連を探す', Icon: IconWagasa },
   { key: 'Scoring', label: '自主稽古・演舞解析', note: 'AI で基本動作を採点', Icon: IconGeta },
   { key: 'Mypage', label: '稽古手帳', note: 'プロフィール・成長の記録・練習動画・マイ連', Icon: IconMakimono },
+  { key: 'Tutorial', label: 'はじめての阿波踊り', note: 'お手本動画で基本を覚える', Icon: IconUchiwa },
 ];
 
 /**

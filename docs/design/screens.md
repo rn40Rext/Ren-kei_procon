@@ -39,6 +39,12 @@
 | --- | --- | --- |
 | 動きの類似度（連スタイル類似度ランキング） | [StyleResultScreen.tsx](../../Ren-kei_procon/src/screens/StyleResultScreen.tsx) | 仕様書 8.2 の「上位連を UI に表示し、連詳細・参加リクエストへ接続する」に対応。**U-xx の画面 ID は割り当てられていない**（5 章の画面一覧に無いため）。イシュー [#25](../../../issues/25) の実装。**検証（仕様書 8.6）が通るまでフラグで非公開**（`src/features/style/featureFlags.ts`）。v0.4 で画面 ID を採番するか要判断 |
 
+### 仕様書に無い画面
+
+| 画面 | 実装ファイル | 扱い |
+| --- | --- | --- |
+| はじめての阿波踊り（チュートリアル） | [TutorialScreen.tsx](../../Ren-kei_procon/src/screens/TutorialScreen.tsx) | 製品仕様書 v0.3 に定義の無い画面。[spec 002-beginner-tutorial](../specs/002-beginner-tutorial/requirements.md) で追加（2026-12-09）。ホームの「はじめての方へ」カード・右上メニュー・自主稽古の画面から開く。完了状態は端末の AsyncStorage（`renkei:tutorial.v1`）に保存し、バックエンドは使わない。**v0.4 で画面 ID を採番するか要判断** |
+
 ### 仕様書に無い実装
 
 | 画面 | 実装ファイル | 扱い |

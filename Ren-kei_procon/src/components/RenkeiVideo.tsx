@@ -1,6 +1,6 @@
 import React from 'react';
 import { StyleProp, ViewStyle } from 'react-native';
-import { useVideoPlayer, VideoView, VideoContentFit } from 'expo-video';
+import { useVideoPlayer, VideoView, VideoContentFit, VideoSource } from 'expo-video';
 
 /**
  * expo-av の <Video> 置き換え。
@@ -16,7 +16,8 @@ export default function RenkeiVideo({
   muted = true,
   nativeControls = false,
 }: {
-  uri: string;
+  /** 動画のURL。アプリに同梱した動画なら require() の戻り値(数値)も渡せる */
+  uri: VideoSource;
   style?: StyleProp<ViewStyle>;
   contentFit?: VideoContentFit;
   autoPlay?: boolean;

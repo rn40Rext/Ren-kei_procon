@@ -10,7 +10,7 @@ Ren-Kei の Web 版を `https://ren-kei.app` で公開する仕組みと、更�
 | 公開先 | さくらのクラウド（さくらインターネット）の単一サーバー。Ubuntu Server 24.04.2 LTS |
 | 利用期限 | **2027年3月末まで**（先生を通じて借りているサーバー。期限後は移行が必要） |
 | ドメイン | `ren-kei.app`（A レコードのみ。サーバーは IPv6 無効のため AAAA は作らない） |
-| Web サーバー | nginx。`/var/www/ren-kei` を配信し、見つからない URL は `index.html` に返す（画面ごとに URL が変わる SPA のため） |
+| Web サーバー | nginx。`/var/www/ren-kei` を配信し、見つからない URL は `index.html` に返す（画面ごとに URL が変わる SPA のため）。圧縮・キャッシュの設定は「5. nginx の設定」を参照 |
 | HTTPS | Let's Encrypt（certbot）。自動更新 |
 | アプリのデータ | これまでどおり Firebase（Firestore・Storage・Authentication・Cloud Functions）。サーバーには**静的ファイルだけ**を置く |
 | 書き出し | `expo export --platform web`（`Ren-kei_procon/dist`。`.gitignore` 済み）。Firebase の設定はコード内にあり、本番用の環境変数は不要 |
@@ -65,10 +65,68 @@ Ren-Kei の Web 版を `https://ren-kei.app` で公開する仕組みと、更�
 
 - **白い画面で、ブラウザの Console に `Unexpected token '<'` と出る**: サーバー上のファイルの権限が厳しく、nginx が読めずに 403（HTML）を返している。Windows の `scp -r` で、フォルダーが `drwx------` になることが原因。`deploy-web.ps1` は、コピーのたびに `chmod -R a+rX /var/www/ren-kei` を実行して防いでいる。手動でコピーしたときは、同じ行を実行する。
 - **学校のネットワークでブロックされる**: 新しく取得したドメインは、学校のフィルターに止められることがある（403 と「利用規定に違反するページ」の画面）。サーバーの問題ではない。確認はモバイル通信などで行う。学校の回線で使うには、先生（ネットワークの管理者）に許可を依頼する。
-- **公開しても古い画面が出る**: ブラウザのキャッシュ。`Ctrl + Shift + R`（強制再読み込み）で新しくなる。
+- **公開しても古い画面が出る**: 通常は、`index.html` を `no-cache` にしてあるため、次の読み込みで新しくなる。それでも古いときは `Ctrl + Shift + R`（強制再読み込み）で新しくなる。
+- **`/_expo/` や `/assets/` で 404 が出る**: ファイルが無いとき、`index.html` ではなく 404 を返す設定のため。`dist` に、そのファイルが含まれているか、コピーが途中で止まっていないかを確認する（「5. nginx の設定」を参照）。
 - **サーバー上のファイルを直接編集しない**: 公開フォルダーは、書き出した結果を置く場所。編集は、常にリポジトリで行う（次の公開で上書きされる）。
 
-## 5. サーバーの安全対策（実施済み）
+## 5. nginx の設定
+
+サーバーを作り直すときのために、設定の内容を残します（秘密は含みません）。設定ファイルは、サーバーの次の2か所にあります。
+
+| ファイル | 役割 |
+| --- | --- |
+| `/etc/nginx/sites-available/ren-kei.app`（`sites-enabled` に同名のリンク） | サイトの設定。HTTPS の部分は certbot が書き込んだもので、`# managed by Certbot` の行は触らない |
+| `/etc/nginx/conf.d/ren-kei-gzip.conf` | 圧縮の設定（Ubuntu の初期設定では、HTML 以外が圧縮されないため） |
+
+### 圧縮（`conf.d/ren-kei-gzip.conf`）
+
+```nginx
+gzip_vary on;
+gzip_comp_level 6;
+gzip_min_length 1024;
+gzip_types text/plain text/css text/xml application/json application/javascript text/javascript application/xml image/svg+xml;
+```
+
+画像・音声・動画は、すでに圧縮されているため、対象にしない。本体の JavaScript（約4.17MB）が、約1/3〜1/4になる（2026-12 に設定。実測はサーバーで `curl -H "Accept-Encoding: gzip"` で確認した）。
+
+### サイトの設定（`sites-available/ren-kei.app` の 443 番のサーバーの中）
+
+```nginx
+root /var/www/ren-kei;
+index index.html;
+
+# アプリのURL(/mypage など)を直接開いても、index.html を返す
+location / {
+    try_files $uri $uri/ /index.html;
+}
+
+# ファイル名にハッシュが付く本体・画像・音声は、1年間キャッシュさせる。
+# ファイルが無いときは index.html ではなく 404 を返す
+location /_expo/ {
+    add_header Cache-Control "public, max-age=31536000, immutable";
+    try_files $uri =404;
+}
+location /assets/ {
+    add_header Cache-Control "public, max-age=31536000, immutable";
+    try_files $uri =404;
+}
+
+# index.html は毎回更新を確認させる（公開を更新したとき、すぐ新しい版になる）
+location = /index.html {
+    add_header Cache-Control "no-cache";
+}
+```
+
+- `/_expo/` と `/assets/` は、書き出しのたびに**ファイル名のハッシュが変わる**ので、長期間のキャッシュで問題ない（内容が変われば、別の名前になる）。
+- この2つのフォルダーでファイルが見つからないときに 404 を返すのは、**`index.html`（HTML）が JavaScript として読まれて `Unexpected token '<'` になり、原因が分かりにくくなるのを防ぐため**。
+- `index.html` を `no-cache` にしているので、公開を更新したあと、ブラウザは次の読み込みで新しい版を取りにいく。
+
+### 設定を変えるときの手順
+1. 変更前に、バックアップを取る（`sudo cp ren-kei.app ren-kei.app.bak`）
+2. 変更したら、`sudo nginx -t` で検査し、通ったときだけ `sudo systemctl reload nginx` で反映する
+3. 戻すときは、バックアップを戻して、同じく検査してから反映する
+
+## 6. サーバーの安全対策（実施済み）
 
 - SSH は**鍵のみ**（パスワードでのログインは無効、root での直接ログインも禁止）。設定は `/etc/ssh/sshd_config.d/00-ren-kei.conf`
 - ファイアウォール（ufw）は **22・80・443 番のみ**許可
@@ -78,7 +136,7 @@ Ren-Kei の Web 版を `https://ren-kei.app` で公開する仕組みと、更�
 
 サーバーに入る人は、**各自が自分の鍵を作り、公開鍵（`.pub`）だけを管理者に渡す**。管理者がサーバーの `~/.ssh/authorized_keys` に1行ずつ追加する。外す人は、その1行を消すだけでよい。パスワードの共有はしない。
 
-## 6. 運用の記録（要記入）
+## 7. 運用の記録（要記入）
 
 | 項目 | 内容 |
 | --- | --- |
@@ -87,9 +145,8 @@ Ren-Kei の Web 版を `https://ren-kei.app` で公開する仕組みと、更�
 | サーバーの期限 | 2027年3月末 |
 | サーバーの管理者 | 要記入 |
 
-## 7. 今後の課題
+## 8. 今後の課題
 
-- JavaScript・CSS の圧縮（gzip）と、キャッシュの設定（Ubuntu の nginx は、初期設定では HTML しか圧縮しない。いまは約4MBをそのまま送っている）
-- Firebase Authentication の「承認済みドメイン」への `ren-kei.app` の追加（パスワード再設定のメールなどで必要）
+- Firebase Authentication の「承認済みドメイン」への `ren-kei.app` の追加（いまのメール・パスワード方式では必須ではないが、Google ログインやメールのリンクなどを足すときに必要になる。あわせて、Google Cloud の API キーに、使えるドメインの制限がかかっていないかも確認する）
 - スマホ実機での通しの確認（カメラ・採点・録画・音楽・投稿。特に iPhone の Safari）
 - サーバーの期限（2027年3月末）以降の移行先の検討

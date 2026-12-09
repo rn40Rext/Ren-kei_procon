@@ -383,7 +383,7 @@ const styles = StyleSheet.create({
 
   // 見出しと説明文
   title: { ...typography.titleSerif, color: colors.textPrimary, marginTop: spacing.md },
-  lead: { ...typography.caption, color: colors.textMuted, marginTop: spacing.xs, marginBottom: spacing.lg, lineHeight: 17 },
+  lead: { ...typography.body, color: colors.textSecondary, marginTop: spacing.xs, marginBottom: spacing.lg },
 
 
   // セクションの見出し(組紐の飾り + 明朝体の文字)
@@ -394,21 +394,21 @@ const styles = StyleSheet.create({
   itemRow: { marginBottom: spacing.md },
   itemHeader: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 4 },
   itemLabel: { ...typography.bodyStrong, color: colors.textPrimary },
-  itemNote: { ...typography.caption, color: colors.textMuted, fontWeight: '400' },
+  itemNote: { ...typography.caption, fontSize: 12, color: colors.textSecondary, fontWeight: '400' },
   itemValue: { ...typography.bodyStrong },
   // 棒グラフの背景と、点数ぶんだけ伸びる色付き部分
   barTrack: { height: 10, backgroundColor: colors.indigoRaised, borderRadius: 5, overflow: 'hidden' },
   barFill: { height: 10, borderRadius: 5 },
   barTarget: { position: 'absolute', top: 0, bottom: 0, width: 2, backgroundColor: colors.textPrimary, opacity: 0.55 },
   // 「｜は初心者の目安」という棒グラフの凡例
-  barLegend: { ...typography.caption, color: colors.textMuted, marginTop: -spacing.xs, marginBottom: spacing.md },
+  barLegend: { ...typography.caption, fontSize: 12, color: colors.textSecondary, marginTop: -spacing.xs, marginBottom: spacing.md },
   barLegendMark: { color: colors.textPrimary, opacity: 0.55, fontWeight: '900' },
 
   // 改善点・良かった点のフィードバック1件分の枠。種類によって色を変える
   feedback: { borderRadius: radius.md, padding: spacing.md, marginBottom: spacing.sm, borderWidth: 1 },
   feedbackImprove: { backgroundColor: colors.akaSoft, borderColor: colors.aka },
   feedbackGood: { backgroundColor: colors.goldSoft, borderColor: colors.gold },
-  feedbackTag: { ...typography.sectionLabel, marginBottom: 4 },
+  feedbackTag: { ...typography.sectionLabel, fontSize: 11, marginBottom: 4 },
   feedbackText: { ...typography.body, color: colors.textPrimary },
 
   // 総合スコア(極め度)を大きく見せるカード
@@ -421,12 +421,12 @@ const styles = StyleSheet.create({
     backgroundColor: colors.indigo,
     alignItems: 'center',
   },
-  totalLabel: { ...typography.sectionLabel, color: colors.gold },
+  totalLabel: { ...typography.sectionLabel, fontSize: 12, color: colors.gold },
   // 極め度の数字を演出付きで表示するアニメーションの余白
   totalReveal: { marginTop: spacing.sm, marginBottom: spacing.xs },
-  totalNote: { ...typography.caption, color: colors.textMuted, marginTop: spacing.xs, textAlign: 'center', alignSelf: 'stretch' },
+  totalNote: { ...typography.caption, fontSize: 12, color: colors.textSecondary, marginTop: spacing.xs, textAlign: 'center', alignSelf: 'stretch' },
   // 初心者向けの目安点数の注記
-  totalBenchmark: { ...typography.caption, color: colors.textSecondary, marginTop: spacing.xs, textAlign: 'center', alignSelf: 'stretch' },
+  totalBenchmark: { ...typography.caption, fontSize: 12, color: colors.textSecondary, marginTop: spacing.xs, textAlign: 'center', alignSelf: 'stretch' },
 
   // 「もう一度稽古する」(金色)と「踊り広場へ戻る」(枠線)のボタン
   primaryButton: { backgroundColor: colors.gold, paddingVertical: spacing.md, borderRadius: radius.sm, alignItems: 'center', marginBottom: spacing.sm },
@@ -469,7 +469,7 @@ const styles = StyleSheet.create({
   postedNoteText: { ...typography.button, color: colors.gold },
 
   // 補足の小さな文字と、エラー文(朱色)
-  muted: { ...typography.caption, color: colors.textMuted, marginTop: spacing.sm },
+  muted: { ...typography.body, color: colors.textSecondary, marginTop: spacing.sm },
   errorText: { color: colors.aka, marginBottom: spacing.lg, textAlign: 'center' },
 
   /* --- 投稿モーダル --- */
@@ -486,8 +486,8 @@ const styles = StyleSheet.create({
   // 投稿ダイアログの見出し・説明・入力欄の見出し(金色)
   shareModalHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: spacing.sm },
   shareModalTitle: { ...typography.headingSerif, color: colors.textPrimary },
-  shareModalLead: { ...typography.caption, color: colors.textMuted, marginBottom: spacing.md, lineHeight: 17 },
-  shareModalLabel: { ...typography.sectionLabel, color: colors.gold, marginBottom: spacing.sm, marginTop: spacing.sm },
+  shareModalLead: { ...typography.body, color: colors.textSecondary, marginBottom: spacing.md },
+  shareModalLabel: { ...typography.sectionLabel, fontSize: 12, letterSpacing: 1, color: colors.gold, marginBottom: spacing.sm, marginTop: spacing.sm },
   // 題名・ひとことの入力欄と、タグのチップの並び
   shareModalInput: {
     backgroundColor: colors.indigoRaised,
@@ -502,7 +502,7 @@ const styles = StyleSheet.create({
   shareModalTagWrap: { flexDirection: 'row', flexWrap: 'wrap' },
   shareModalTag: { marginRight: spacing.sm, marginBottom: spacing.sm },
   // 投稿のエラー文と投稿ボタン(題名が空か投稿中は薄くする)
-  shareModalError: { ...typography.caption, color: colors.aka, marginTop: spacing.sm },
+  shareModalError: { ...typography.body, color: colors.danger, marginTop: spacing.sm },
   shareModalSubmit: {
     backgroundColor: colors.gold,
     borderRadius: radius.sm,

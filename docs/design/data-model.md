@@ -57,7 +57,7 @@
 | `uid` | string | ✓ | Auth uid（ドキュメント ID と同一。冗長だがクエリ結果で扱いやすい） |
 | `name` | string | ✓ | 本名または表示名 |
 | `nickname` | string | — | 表示名。UI 上は `nickname ?? name` を表示 |
-| `mail` | string | ✓ | 認証メール。Auth 側を正とし、こちらは表示用キャッシュ |
+| ~~`mail`~~ | — | — | **2026-12 に廃止。保存しない。** `users` はログインした全員が読めるため、保存すると全ユーザーのメールアドレスが誰にでも読めてしまう。メールアドレスは Firebase Authentication 側が正（本人の分は `auth.currentUser.email`、他人の分が必要なときは Cloud Functions の Admin SDK から取る）。既存の欄は `functions` の `npm run scrub:user-mail` で取り除く |
 | `icon` | string | — | Storage パスまたは URL |
 | `profile` | string | — | 自己紹介 |
 | `danceStyle` | `'male' \| 'female' \| null` | — | 男踊り / 女踊り。現行 `ScoringScreen` の `DanceType` と揃える |

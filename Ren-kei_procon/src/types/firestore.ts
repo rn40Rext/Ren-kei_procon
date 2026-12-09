@@ -21,7 +21,6 @@ export interface UserProfile {
   uid: string;
   name: string;
   nickname?: string;
-  mail?: string;
   icon?: string;
   profile?: string;
   danceStyle?: DanceStyle;

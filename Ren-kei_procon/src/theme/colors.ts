@@ -48,6 +48,7 @@ export const colors = {
   // 装飾色（金泥）
   goldBright: "#F3E5AB", // 明るい金泥
   goldSoft: "rgba(212,175,55,0.12)", // 金の淡い下地
+  goldLine: "rgba(212,175,55,0.45)", // 金のはっきりした枠線(札・数字の囲み)
   kinari: "#F4EBD9", // 生成り：和紙・木札の文字色
 
   // ダークテーマの文字色。textPrimary/textSecondaryは旧ライトテーマ用の

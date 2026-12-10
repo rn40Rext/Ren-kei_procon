@@ -108,6 +108,7 @@ export default function ChatScreen({ route, navigation }: any) {
             style={styles.input}
             value={inputText}
             onChangeText={setInputText}
+            maxLength={1000}
             placeholder="言の葉を届ける…"
             placeholderTextColor={colors.textMuted}
           />

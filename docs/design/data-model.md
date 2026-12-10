@@ -55,7 +55,7 @@
 | フィールド | 型 | 必須 | 説明 |
 | --- | --- | --- | --- |
 | `uid` | string | ✓ | Auth uid（ドキュメント ID と同一。冗長だがクエリ結果で扱いやすい） |
-| `name` | string | ✓ | 本名または表示名 |
+| `name` | string | ✓ | 表示名の初期値。登録時に、ユーザーIDから決まる「形容の言葉+阿波踊りにちなんだ名詞+4桁の数字」(例: `にぎやかちょうちん4827`)を保存する。メールアドレスの一部は使わない(投稿・コメントに表示されるため)。言葉の一覧は `src/utils/defaultName.ts` |
 | `nickname` | string | — | 表示名。UI 上は `nickname ?? name` を表示 |
 | ~~`mail`~~ | — | — | **2026-12 に廃止。保存しない。** `users` はログインした全員が読めるため、保存すると全ユーザーのメールアドレスが誰にでも読めてしまう。メールアドレスは Firebase Authentication 側が正（本人の分は `auth.currentUser.email`、他人の分が必要なときは Cloud Functions の Admin SDK から取る）。既存の欄は `functions` の `npm run scrub:user-mail` で取り除く |
 | `icon` | string | — | Storage パスまたは URL |

@@ -19,6 +19,7 @@ import { saveUserProfile } from '../repositories/users';
 import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import * as ImagePicker from 'expo-image-picker';
 import ScreenHeader from '../components/ScreenHeader';
+import { defaultDisplayName } from '../utils/defaultName';
 import UserAvatar from '../components/UserAvatar';
 import { useAuth } from '../hooks/useAuth';
 import { AnalysisResult, subscribeAnalysisResultsByUser } from '../repositories/analysis';
@@ -168,8 +169,8 @@ export default function MypageScreen() {
     fetchProfile();
   }, []);
 
-  // 表示する名前(踊り名 → メールアドレスの@より前 → 未設定の案内の順に使う)と、表示するアイコン(編集中は下書き)
-  const displayName = nickname || auth.currentUser?.email?.split('@')[0] || '踊り名を定める';
+  // 表示する名前(踊り名 → 決めていなければ、他の人にも見える初期値の名前 → 未ログインなら案内の順に使う)と、表示するアイコン(編集中は下書き)
+  const displayName = nickname || (auth.currentUser ? defaultDisplayName(auth.currentUser.uid) : '踊り名を定める');
   const shownIcon = editing ? draftIcon : icon;
 
   return (

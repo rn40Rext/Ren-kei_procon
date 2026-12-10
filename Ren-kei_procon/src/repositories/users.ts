@@ -2,6 +2,7 @@ import { doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 import { auth, db, storage } from '../config/firebaseConfig';
 import { DanceStyle, UserProfile } from '../types/firestore';
+import { defaultDisplayName } from '../utils/defaultName';
 
 /** users/{uid} とプロフィールアイコンへのアクセスを集約する(docs/design/data-model.md 3.1章)。 */
 
@@ -24,7 +25,8 @@ export interface UserProfileInput {
 export async function createUserDocument(uid: string, email: string | null): Promise<void> {
   await setDoc(doc(db, 'users', uid), {
     uid,
-    name: email?.split('@')[0] || '',
+    // 表示名の初期値。メールアドレスの一部は使わない(投稿・コメントに表示され、学籍番号などが見えてしまう)
+    name: defaultDisplayName(uid),
     nickname: '',
     icon: '',
     profile: '',
@@ -35,7 +37,7 @@ export async function createUserDocument(uid: string, email: string | null): Pro
   });
 }
 
-/** ログイン中ユーザーの表示名(users/{uid}のnicknameを優先、無ければメール先頭)。投稿・コメントの記名に使う。 */
+/** ログイン中ユーザーの表示名(users/{uid}のnicknameを優先、無ければ初期値の名前)。投稿・コメントの記名に使う。 */
 export async function myDisplayName(): Promise<string> {
   const user = auth.currentUser;
   if (!user) return '踊り子';
@@ -45,14 +47,13 @@ export async function myDisplayName(): Promise<string> {
       return (
         (profile.nickname && String(profile.nickname).trim()) ||
         (profile.name && String(profile.name).trim()) ||
-        user.email?.split('@')[0] ||
-        '踊り子'
+        defaultDisplayName(user.uid)
       );
     }
   } catch {
     /* ignore */
   }
-  return user.email?.split('@')[0] || '踊り子';
+  return defaultDisplayName(user.uid);
 }
 
 /** ユーザープロフィールを1件取得する */

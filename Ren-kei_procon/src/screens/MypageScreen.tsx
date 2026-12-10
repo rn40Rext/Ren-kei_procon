@@ -203,6 +203,7 @@ export default function MypageScreen() {
                 style={styles.nameInput}
                 value={draftNickname}
                 onChangeText={setDraftNickname}
+                maxLength={50}
                 placeholder="踊り名"
                 placeholderTextColor={colors.textMuted}
               />

@@ -187,7 +187,7 @@ export default function MypageScreen() {
             onPress={editing ? pickIcon : startEditing}
             activeOpacity={0.85}
           >
-            <UserAvatar size={78} name={nickname || '阿'} iconUrl={shownIcon} charStyle={styles.avatarChar} />
+            <UserAvatar size={78} name={displayName} iconUrl={shownIcon} charStyle={styles.avatarChar} />
             {/* 編集中はアイコンの右下にカメラのバッジを出す */}
             {editing ? (
               <View style={styles.avatarEditBadge}>

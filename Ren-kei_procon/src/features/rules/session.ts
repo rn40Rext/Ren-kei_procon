@@ -7,10 +7,17 @@
  * functions/src/analysis/finalizeBasicAnalysis.ts の Request と同形。
  */
 import { RhythmEstimate } from "./rhythm";
+import { RuleEvaluator, goodRangeOf } from "./ruleEngine";
 import { DanceType, MetricValues, RuleEvent, ScorePart } from "./types";
 import { GameScoreState } from "./gameScore";
 
 export type { ScorePart };
+
+/**
+ * 維持率型の項目(保持時間の割合で採点する。functions/src/analysis/score.ts の holdScore)。
+ * 女踊りの HIP_LOW_F などは scoreAs でこの ID になる。
+ */
+export const HOLD_RULE_IDS: ReadonlySet<string> = new Set(["HIP_LOW", "BASE_POSTURE"]);
 
 export type RuleMetricSummary = {
   attempts: number;
@@ -100,14 +107,18 @@ export class SessionAggregator {
     }
   }
 
-  /** HIP_LOW の保持率判定に使う: 腰・膝の両条件を満たすか */
-  static hipLowInRange(values: MetricValues, hipMax = 0.55, kneeMax = 160): { value: number | null; inRange: boolean } {
-    const hip = values.normalizedHipHeight;
-    const knee = values.kneeAngleDeg;
-    if (hip === null || hip === undefined || knee === null || knee === undefined) {
-      return { value: null, inRange: false };
+  /**
+   * 維持率型の項目(HOLD_RULE_IDS)の保持時間を、評価中のルール定義の最低基準で集計する。
+   * 毎フレーム trackHold の代わりに呼ぶ(endFrame の前)。
+   * 判定基準をルール定義から取るので、男踊り / 女踊り・Firestore の上書きにそのまま従う。
+   * 評価していないルールは集計しない(「手だけ」を選んだのに腰の点が付かないように)。
+   */
+  trackHolds(evaluators: readonly RuleEvaluator[], values: MetricValues, timestampMs: number): void {
+    for (const ev of evaluators) {
+      if (!HOLD_RULE_IDS.has(ev.ruleId)) continue;
+      const r = goodRangeOf(ev.def, values, ev.side);
+      this.trackHold(ev.ruleId, r.value, r.inRange, timestampMs);
     }
-    return { value: hip, inRange: hip <= hipMax && knee <= kneeMax };
   }
 
   get durationMs(): number {

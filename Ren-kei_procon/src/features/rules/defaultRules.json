@@ -1,5 +1,5 @@
 {
-  "version": "v1",
+  "version": "v2",
   "rules": [
     {
       "ruleId": "HAND_ABOVE_HEAD",
@@ -13,13 +13,14 @@
       "side": "both",
       "improveMessage": "手を上げよう。頭の上まで",
       "goodMessage": "手が上がっている",
+      "danceType": "male",
       "scoreParts": [
         "hands",
         "whole"
       ],
       "needsLowerBody": false,
       "enabled": true,
-      "version": "v1"
+      "version": "v2"
     },
     {
       "ruleId": "HAND_KEEP",
@@ -33,13 +34,14 @@
       "side": "both",
       "improveMessage": "手を上げたまま保とう",
       "goodMessage": "キープできている",
+      "danceType": "male",
       "scoreParts": [
         "hands",
         "whole"
       ],
       "needsLowerBody": false,
       "enabled": true,
-      "version": "v1"
+      "version": "v2"
     },
     {
       "ruleId": "HIP_LOW",
@@ -60,13 +62,14 @@
       "releaseMarginRatio": 0.05,
       "improveMessage": "腰を落とそう。膝をもう少し曲げて",
       "goodMessage": "腰が低い",
+      "danceType": "male",
       "scoreParts": [
         "feet",
         "whole"
       ],
       "needsLowerBody": true,
       "enabled": true,
-      "version": "v1"
+      "version": "v2"
     },
     {
       "ruleId": "HAND_STOP",
@@ -80,13 +83,14 @@
       "side": "both",
       "improveMessage": "出した手をピタッと止めよう",
       "goodMessage": "手が止まった",
+      "danceType": "male",
       "scoreParts": [
         "hands",
         "whole"
       ],
       "needsLowerBody": false,
       "enabled": true,
-      "version": "v1"
+      "version": "v2"
     },
     {
       "ruleId": "HAND_POSITION",
@@ -106,13 +110,14 @@
       "side": "both",
       "improveMessage": "手は頭の上あたりにまとめよう",
       "goodMessage": "手の位置がよい",
+      "danceType": "male",
       "scoreParts": [
         "hands",
         "whole"
       ],
       "needsLowerBody": false,
       "enabled": true,
-      "version": "v1"
+      "version": "v2"
     },
     {
       "ruleId": "BASE_POSTURE",
@@ -125,12 +130,138 @@
       "missAfterMs": 6000,
       "improveMessage": "腰を落として上体を起こしたまま保とう",
       "goodMessage": "基本姿勢を保てている",
+      "danceType": "male",
       "scoreParts": [
         "whole"
       ],
       "needsLowerBody": true,
       "enabled": true,
-      "version": "v1"
+      "version": "v2"
+    },
+    {
+      "ruleId": "HAND_ABOVE_HEAD_F",
+      "scoreAs": "HAND_ABOVE_HEAD",
+      "name": "手の高さ",
+      "metric": "normalizedHandHeight",
+      "minValue": 0.19,
+      "idealMinValue": 0.21,
+      "holdDurationMs": 200,
+      "cooldownMs": 1500,
+      "missAfterMs": 4000,
+      "side": "both",
+      "improveMessage": "手を頭の上まで高く上げよう",
+      "goodMessage": "手が高く上がっている",
+      "danceType": "female",
+      "scoreParts": [
+        "hands",
+        "whole"
+      ],
+      "needsLowerBody": false,
+      "enabled": true,
+      "version": "v2"
+    },
+    {
+      "ruleId": "HAND_KEEP_F",
+      "scoreAs": "HAND_KEEP",
+      "name": "手のキープ",
+      "metric": "normalizedHandHeight",
+      "minValue": 0.19,
+      "idealMinValue": 0.21,
+      "holdDurationMs": 800,
+      "cooldownMs": 2500,
+      "missAfterMs": 4000,
+      "side": "both",
+      "improveMessage": "手を頭の上に上げたまま保とう",
+      "goodMessage": "頭の上でキープできている",
+      "danceType": "female",
+      "scoreParts": [
+        "hands",
+        "whole"
+      ],
+      "needsLowerBody": false,
+      "enabled": true,
+      "version": "v2"
+    },
+    {
+      "ruleId": "HAND_POSITION_F",
+      "scoreAs": "HAND_POSITION",
+      "name": "手の位置",
+      "metric": "normalizedHandHorizontalOffset",
+      "maxValue": 0.14,
+      "idealMaxValue": 0.13,
+      "conditions": [
+        {
+          "metric": "normalizedHandHeight",
+          "minValue": 0.0
+        }
+      ],
+      "holdDurationMs": 200,
+      "cooldownMs": 2000,
+      "missAfterMs": 4000,
+      "side": "both",
+      "improveMessage": "手を頭の上でまとめよう",
+      "goodMessage": "手が頭の上にまとまっている",
+      "danceType": "female",
+      "scoreParts": [
+        "hands",
+        "whole"
+      ],
+      "needsLowerBody": false,
+      "enabled": true,
+      "version": "v2"
+    },
+    {
+      "ruleId": "HIP_LOW_F",
+      "scoreAs": "HIP_LOW",
+      "name": "腰の高さ",
+      "metric": "normalizedHipHeight",
+      "minValue": 0.51,
+      "maxValue": 0.58,
+      "idealMinValue": 0.53,
+      "idealMaxValue": 0.57,
+      "holdDurationMs": 500,
+      "cooldownMs": 2000,
+      "missAfterMs": 4000,
+      "releaseMarginRatio": 0.05,
+      "improveMessage": "膝を軽く曲げて、腰の高さを保とう",
+      "goodMessage": "腰の高さがよい",
+      "danceType": "female",
+      "scoreParts": [
+        "feet",
+        "whole"
+      ],
+      "needsLowerBody": true,
+      "enabled": true,
+      "version": "v2"
+    },
+    {
+      "ruleId": "BASE_POSTURE_F",
+      "scoreAs": "BASE_POSTURE",
+      "name": "基本姿勢維持",
+      "metric": "torsoTiltDeg",
+      "maxValue": 8,
+      "idealMaxValue": 7,
+      "conditions": [
+        {
+          "metric": "normalizedHipHeight",
+          "minValue": 0.51,
+          "maxValue": 0.58,
+          "idealMinValue": 0.53,
+          "idealMaxValue": 0.57
+        }
+      ],
+      "holdDurationMs": 1000,
+      "cooldownMs": 3000,
+      "missAfterMs": 6000,
+      "improveMessage": "上体をまっすぐ起こして、膝を軽く曲げた姿勢を保とう",
+      "goodMessage": "基本姿勢を保てている",
+      "danceType": "female",
+      "scoreParts": [
+        "whole"
+      ],
+      "needsLowerBody": true,
+      "enabled": true,
+      "version": "v2"
     },
     {
       "ruleId": "RHYTHM",
@@ -147,7 +278,7 @@
       ],
       "needsLowerBody": false,
       "enabled": true,
-      "version": "v1"
+      "version": "v2"
     }
   ],
   "rhythm": {

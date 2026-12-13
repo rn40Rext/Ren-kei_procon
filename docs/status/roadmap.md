@@ -219,9 +219,9 @@
 | --- | --- | --- | --- |
 | TBD-01 | MediaPipe の RN 実行方式 | [#13](../../../issues/13) | ✅ **Expo Web + MediaPipe Tasks Vision（WASM/GPU）**。full/GPU で 58fps・13ms/frame（Apple Silicon Mac での計測）。**追加決定（2026-09-15）: スマートフォンでも同じ Web 実装を使い、ネイティブアプリ（方式 A）は作らない。** 実装が 1 本で済み、iOS は Apple Developer Program も Mac も不要になる。ただし `getUserMedia` が Secure Context を要求するため **HTTPS 必須**（開発は `npm run web:tunnel`）、**スマートフォンでの fps は未計測**、WASM とモデルを実行時に CDN から取得しているため**会場の回線に依存する**（[ai-basic-motion.md 3章](../design/ai-basic-motion.md)） |
 | TBD-02 | 手の高さ・腰・停止等の閾値 | [#15](../../../issues/15) [#17](../../../issues/17)（指導者ヒアリング後） | 🔶 **暫定値で実装**（`defaultRules.json`）。`analysisRules` からアプリ改修なしで変更可能。指導者ヒアリングと実地データで確定する |
-| TBD-03 | 男踊り/女踊りでルールを分ける範囲 | [#18](../../../issues/18) | 🔶 **暫定: 当面共通ルール + `RuleDefinition.danceType` の受け皿**（案 C + A）。女踊りの実測が取れたら `analysisRules` に `danceType: 'female'` を追加 |
+| TBD-03 | 男踊り/女踊りでルールを分ける範囲 | [#18](../../../issues/18) | 🔶 **暫定: 男女でルールを分ける（案 A、2026-12-13）**。さゝゆり連の女踊り熟練者の実測から女踊りのルール（`danceType: 'female'`）を追加。「手を止める」は女踊りでは評価せず、総合は手の高さ・腰・手の位置・リズム。閾値は指導者ヒアリング前の暫定値。正面 2D では「上体を起こす」「膝を軽く曲げる」が測れない（[ai-basic-motion.md 6章](../design/ai-basic-motion.md)） |
 | TBD-04 | リズムの基準 BPM と音源の扱い | [#19](../../../issues/19) | ✅ **案 B: ユーザーが基準 BPM を選ぶ**（既定 112 = さゝゆり連の実測）。音源再生は MVP では行わない |
-| TBD-05 | Analysis Score の項目重み | [#20](../../../issues/20) | 🔶 単純平均で実装。RULE-05/06 は項目別のみで総合に含めない。指導者評価との比較後に確定 |
+| TBD-05 | Analysis Score の項目重み | [#20](../../../issues/20) | 🔶 単純平均で実装。RULE-05/06 は項目別のみで総合に含めない（女踊りは「手を止める」の代わりに RULE-05 手の位置を総合に含める。暫定、TBD-03）。指導者評価との比較後に確定 |
 | TBD-06 | ゲームスコア/コンボの点数設計 | [#16](../../../issues/16) | 🔶 暫定値で実装（GREAT 100 / GOOD 60 / MISS 0 / 5 コンボごとに倍率 +1） |
 | TBD-07 | 練習動画を常に保存するか任意保存か | [#13](../../../issues/13)〜 | 🔶 **暫定: 常に保存**（[data-model.md 3.2章](../design/data-model.md#32-videosvideoid)）。任意保存にするなら終了時に選択肢を足す |
 | TBD-08 | Motion Encoder の最終モデル選定 | [#22](../../../issues/22) | ✅ **ベースライン特徴量エンコーダ `style-baseline-v1`（32 次元）**（[ai-style-similarity.md 3章](../design/ai-style-similarity.md) で決定。実データで検証要件を満たせなければ MotionBERT へ移行） |

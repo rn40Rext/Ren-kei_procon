@@ -10,18 +10,18 @@ import { MetricsTracker } from "./metrics";
 import { createEvaluators, requiresLowerBody } from "./ruleEngine";
 import { SessionAggregator } from "./session";
 import { applyGrade, initialGameScore } from "./gameScore";
-import { RuleEvent, ScorePart } from "./types";
+import { DanceType, RuleEvent, ScorePart } from "./types";
 import { loadFixture } from "./__fixtures__/load";
+import { Pose, synthesize } from "./__fixtures__/synth";
 import { PoseFrame } from "../pose/types";
 
-function run(frames: PoseFrame[], scorePart: ScorePart = "whole") {
+function run(frames: PoseFrame[], scorePart: ScorePart = "whole", danceType: DanceType = "male") {
   const smoother = new PoseSmoother();
-  const evaluators = createEvaluators(frameRules(DEFAULT_RULE_SET), "male", scorePart);
+  const evaluators = createEvaluators(frameRules(DEFAULT_RULE_SET), danceType, scorePart);
   const session = new SessionAggregator(DEFAULT_RULE_SET.version);
   let game = initialGameScore();
   const events: RuleEvent[] = [];
   const tracker = new MetricsTracker();
-  const active = new Set(evaluators.map((e) => e.ruleId));
   for (const raw of frames) {
     const f = smoother.apply(raw);
     const values = tracker.update(f);
@@ -33,10 +33,7 @@ function run(frames: PoseFrame[], scorePart: ScorePart = "whole") {
         game = applyGrade(game, e.grade);
       }
     }
-    if (active.has("HIP_LOW")) {
-      const hip = SessionAggregator.hipLowInRange(values);
-      session.trackHold("HIP_LOW", hip.value, hip.inRange, f.timestampMs);
-    }
+    session.trackHolds(evaluators, values, f.timestampMs);
     session.endFrame(f.timestampMs);
   }
   return { events, session, game };
@@ -155,4 +152,48 @@ test("セッション集計: ルール別の回数・保持率・durationMs が 
   assert.ok(payload.durationMs >= 2900 && payload.durationMs <= 3000, `duration ${payload.durationMs}`);
   assert.equal(payload.gameScore, game.score);
   assert.ok(!("totalScore" in payload), "クライアントは totalScore を送らない");
+});
+
+// ---- 女踊り(TBD-03。defaultRules.json の danceType: 'female' のルール) ----
+// さゝゆり連の女踊り熟練者・正面の実測(中央値)に近い構え: 手は頭上高く・頭の上でまとめる、
+// 腰は男踊りほど落とさない(膝を軽く曲げる)、上体はまっすぐ
+const FEMALE_FORM: Pose = { handHeight: 0.25, handOffset: 0.08, hipHeight: 0.555, kneeAngle: 145, torsoTilt: 3 };
+const femaleFrames = () => synthesize(FEMALE_FORM, { frames: 90, noise: 0.004, seed: 21 });
+const holdRatio = (session: SessionAggregator, danceType: DanceType, id: string) =>
+  session.build({ videoId: "v", clientRequestId: "c", danceType, scorePart: "whole", game: initialGameScore() })
+    .metrics[id]?.holdRatio;
+
+test("女踊り: 男踊りだけのルール(手を止める)は評価せず、各項目の評価器は男女で重複しない", () => {
+  const ids = (d: DanceType) => createEvaluators(frameRules(DEFAULT_RULE_SET), d, "whole").map((e) => `${e.ruleId}:${e.side ?? "-"}`);
+  const female = ids("female");
+  assert.ok(!female.some((x) => x.startsWith("HAND_STOP")), "女踊りで手を止めるが動いている");
+  assert.equal(new Set(female).size, female.length, "女踊りで同じ項目の評価器が二重にある(男踊りのルールが混ざっている)");
+  const male = ids("male");
+  assert.equal(new Set(male).size, male.length);
+  for (const id of ["HAND_ABOVE_HEAD", "HAND_KEEP", "HAND_POSITION", "HIP_LOW", "BASE_POSTURE"]) {
+    assert.ok(female.some((x) => x.startsWith(`${id}:`)), `女踊りに ${id} が無い`);
+  }
+});
+
+test("女踊りの構え: 女踊りのルールで全項目が成功し、イベントは採点上の ID(HIP_LOW 等)で出る", () => {
+  const { events, session } = run(femaleFrames(), "whole", "female");
+  for (const id of ["HAND_ABOVE_HEAD", "HAND_KEEP", "HAND_POSITION", "HIP_LOW", "BASE_POSTURE"]) {
+    assert.ok(byRule(events, id).some((e) => e.grade !== "MISS"), `${id} が成功していない`);
+  }
+  assert.equal(events.filter((e) => e.grade === "MISS").length, 0);
+  assert.ok(!events.some((e) => e.ruleId.endsWith("_F")), "定義の ID(_F)がそのまま集計に出ている");
+  assert.ok((holdRatio(session, "female", "HIP_LOW") ?? 0) > 0.8);
+  assert.ok((holdRatio(session, "female", "BASE_POSTURE") ?? 0) > 0.8);
+});
+
+test("男踊りの構えを女踊りで採点すると、腰と手の高さは女踊りの基準に届かない", () => {
+  // BASIC_FORM: 腰 0.46(深く落とす)・手 0.15(女踊りの基準 0.19 より低い)
+  const { events, session } = run(loadFixture("basic_form"), "whole", "female");
+  assert.equal(byRule(events, "HAND_ABOVE_HEAD").filter((e) => e.grade !== "MISS").length, 0);
+  assert.ok((holdRatio(session, "female", "HIP_LOW") ?? 1) < 0.2, "腰を落としすぎでも女踊りの腰の項目が満たされている");
+});
+
+test("女踊りの構えを男踊りで採点すると、腰の低さは男踊りの基準に届かない", () => {
+  const { session } = run(femaleFrames(), "whole", "male");
+  assert.ok((holdRatio(session, "male", "HIP_LOW") ?? 1) < 0.2);
 });

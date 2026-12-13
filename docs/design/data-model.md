@@ -260,7 +260,8 @@
 | `conditions` | `{ metric, minValue?, maxValue?, idealMinValue?, idealMaxValue? }[]` | 複合条件（RULE-03 の膝、RULE-05 の「手が頭より上」） |
 | `holdDurationMs` / `cooldownMs` / `missAfterMs` / `releaseMarginRatio` | number? | 連続成立時間 / 再発火までの待ち / MISS を出すまでの未成立時間 / ヒステリシス |
 | `side` | `'left' \| 'right' \| 'both'`? | 左右別に判定する指標 |
-| `danceType` | `'male' \| 'female' \| 'all'`? | 男踊り / 女踊りの出し分け（TBD-03 の受け皿） |
+| `danceType` | `'male' \| 'female' \| 'all'`? | 男踊り / 女踊りの出し分け（TBD-03）。v2 から既定ルールは `male` / `female` に分かれている |
+| `scoreAs` | string? | 採点・表示で使うルール ID（省略時は `ruleId`）。女踊りの `HIP_LOW_F` を `HIP_LOW` として集計する等（[ai-basic-motion.md 6章](ai-basic-motion.md)） |
 | `improveMessage` / `goodMessage` | string? | 改善メッセージ / 達成メッセージ |
 | `enabled` / `version` | boolean / string | 仕様書 7.9 どおり |
 | `rhythm` | map | `RHYTHM` ドキュメントのみ。`baseBpm` / `toleranceRatio` / `windowMs` / `minWindowMs` / `bpmMin` / `bpmMax` |

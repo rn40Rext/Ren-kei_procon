@@ -6,11 +6,12 @@ from renkei import default_pipeline
 
 def make(fps=30.0, T=20.0, bpm=112.0, knee=122.0, hands_up=True,
          namba=True, from_above=True, stance=0.95, fatigue=False,
-         elbow=144.6, spread=2.46):
+         elbow=144.6, spread=2.46, lean=0.0):
     n = int(fps*T); t = np.arange(n)/fps; w = 2*np.pi*(bpm/60)*t
     xyz = np.zeros((n, NUM_LANDMARKS, 3)); xy = np.zeros((n, NUM_LANDMARKS, 2))
-    # world: 肩幅0.3
-    xyz[:, Lm.L_SHOULDER] = (-0.15, 0.5, 0); xyz[:, Lm.R_SHOULDER] = (0.15, 0.5, 0)
+    # world: 肩幅0.3。lean は上体の前傾[度]（肩を前後 z にずらす）
+    sz = 0.5*np.tan(np.radians(lean))
+    xyz[:, Lm.L_SHOULDER] = (-0.15, 0.5, sz); xyz[:, Lm.R_SHOULDER] = (0.15, 0.5, sz)
     xyz[:, Lm.L_HIP] = (-0.1, 0, 0); xyz[:, Lm.R_HIP] = (0.1, 0, 0)
     th = np.radians(knee)
     for kn, an, sx in ((Lm.L_KNEE, Lm.L_ANKLE, -0.15*stance),
@@ -89,6 +90,41 @@ if __name__ == "__main__":
     print("悪い例の詳細（手が下がっている）")
     print("="*62)
     print(pipe.run(make(hands_up=False)).pretty())
+
+    # --- 女踊り（female_pipeline / profiles.SASAYURI_FEMALE）---
+    # 女踊りの実測値どおりに踊った例は、女踊りの構成で男踊りの構成より高く、
+    # 男踊りの例はその逆になること（基準が踊りの違いを区別できているか）。
+    from renkei import female_pipeline
+    female_kw = {"knee": 141.5, "stance": 0.66, "elbow": 152.2, "spread": 0.89}
+    pipe_f = female_pipeline()
+    f_on_f = pipe_f.run(make(**female_kw)).total
+    f_on_m = pipe.run(make(**female_kw)).total
+    m_on_f = pipe_f.run(make()).total
+    print("\n" + "="*62)
+    print("女踊りの構成")
+    print("="*62)
+    print(f"女踊りの例: 女踊りの構成 {f_on_f:.1f} / 男踊りの構成 {f_on_m:.1f}")
+    print(f"男踊りの例: 男踊りの構成 {base:.1f} / 女踊りの構成 {m_on_f:.1f}")
+    if f_on_f < 90:
+        failures.append(f"女踊りの基準の総合点が低すぎる: {f_on_f:.1f}")
+    if f_on_f - f_on_m < 2.0:
+        failures.append(f"女踊りの例が女踊りの構成で高くならない: {f_on_f:.1f} vs {f_on_m:.1f}")
+    if base - m_on_f < 2.0:
+        failures.append(f"男踊りの例が女踊りの構成で低くならない: {base:.1f} vs {m_on_f:.1f}")
+    axes_f = {r.axis for r in pipe_f.run(make(**female_kw)).breakdown}
+    for excluded in ("手の出し方", "腰の低さ"):
+        if excluded in axes_f:
+            failures.append(f"女踊りの構成に男踊りだけの軸が残っている: {excluded}")
+    for name, kw in (("女踊り: 手が下がっている", {"hands_up": False}),
+                     ("女踊り: 棒立ち(膝が伸びる)", {"knee": 172.0}),
+                     ("女踊り: 腰を落としすぎ", {"knee": 110.0}),
+                     ("女踊り: 上体が前に倒れる", {"lean": 22.0}),
+                     ("女踊り: 手を広げすぎ", {"spread": 2.46}),
+                     ("女踊り: 足を開きすぎ", {"stance": 1.6})):
+        d = pipe_f.run(make(**{**female_kw, **kw})).total - f_on_f
+        print(f"{name:<24}  基準との差 {d:+6.1f}")
+        if d > -2.0:
+            failures.append(f"{name}: 基準との差 {d:+.1f} が小さすぎる")
 
     if failures:
         print("\nFAILED:")

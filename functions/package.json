@@ -14,6 +14,7 @@
     "seed:rules": "npm run build && node lib/scripts/seedAnalysisRules.js",
     "seed:rens": "npm run build && node lib/scripts/seedRens.js",
     "scrub:user-mail": "npm run build && node lib/scripts/scrubUserMail.js",
+    "rename:default-names": "npm run build && node lib/scripts/renameDefaultNames.js",
     "validate:style": "npm run build && node lib/scripts/validateStyle.js"
   },
   "engines": {

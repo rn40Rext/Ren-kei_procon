@@ -45,11 +45,19 @@ service firebase.storage {
     // admin限定・styleReferencesのif false)を無効化していることが
     // 判明したため、この専用ルールを新設し、包括ルールをデフォルト拒否に
     // 差し替えた。削除経路は現状無い(投稿削除UI自体が未実装)ため拒否する。
+    //
+    // 2026-12: 作成(create)だけ許可し、上書き(update)は許可しない。以前は update も
+    // 許可していたため、ログインしていれば誰でも、他人の公開動画を別のファイルに
+    // 差し替えられた(公開投稿のURLは、このパスのまま残る)。
+    // ファイル名は、アプリが付ける「数字.mp4」(Date.now())に限り、種類は動画に限る。
     match /videos/{fileName} {
       allow read: if request.auth != null;
-      allow create, update: if request.auth != null
-                    && request.resource.size < 200 * 1024 * 1024;
-      allow delete: if false;
+      allow create: if request.auth != null
+                    && resource == null
+                    && fileName.matches('[0-9]+[.]mp4')
+                    && request.resource.size < 200 * 1024 * 1024
+                    && request.resource.contentType.matches('video/.*');
+      allow update, delete: if false;
     }
 
     // チャレンジ(師匠からのお題)のお手本動画。アップロードした本人のパスにだけ

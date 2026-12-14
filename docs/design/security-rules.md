@@ -485,7 +485,14 @@ firebase emulators:exec --only firestore,storage "npm run test:rules"
 - アプリの入力欄にも、上限を付けた（チャット1000文字、ニックネーム50文字）。上限を超えた入力で、送信や登録のあとから失敗するのを防ぐ。
 - 本番の `users`・`posts`・`comments` の項目は、許可リストに収まることを、キー名だけを読み取って確認した（値は見ていない）。
 - **古い画面（ブラウザのキャッシュ）から、新規登録すると `mail` を書こうとして拒否される**。`index.html` は `no-cache` なので、通常は新しい画面に切り替わる。
-- **まだ残っているもの**（別のまとまりで対応）: 公開動画の保存先（`storage.rules` の `videos/`）の上書き・種類の検査、`videos.storagePath` を書き換えて他人のファイルを削除できる問題（`onVideoDeleted`）、お誘いの送信者名のなりすまし（`invitations`・`onInvitationWrite`）、投稿の作者名のなりすまし（`publishPost`）。
+- **まだ残っているもの**（別のまとまりで対応）: `videos.storagePath` を書き換えて他人のファイルを削除できる問題（`onVideoDeleted`）、お誘いの送信者名のなりすまし（`invitations`・`onInvitationWrite`）、投稿の作者名のなりすまし（`publishPost`）。
+
+### 公開動画の保存先（`storage.rules` の `videos/`）
+
+- **閉じた穴**: 以前は `create, update` を許可していたため、ログインしていれば誰でも、すでにある公開動画（他人のもの）を別の内容で上書きできた。投稿のURLは、このパスのまま残る。
+- **対応**: `create` のみ許可する。`resource == null`（すでにファイルがないこと）を条件に加えた。`update`・`delete` は拒否。ファイル名は、アプリが付ける「数字.mp4」（`Date.now()`）に限り、種類（contentType）は `video/*` に限る。アプリ側（`uploadPostVideo`）は、種類が分からない録画でも `video/mp4` として送る。
+- **エミュレータの注意**: Storage のエミュレータは、`allow update: if false` だけでは上書きを止めない（上書きも `create` として評価された）。そのため `resource == null` を条件に入れて、上書きを止めている。テストは `tests/rules/storage.rules.test.mjs`（旧ルールでは、上書き・種類・名前の3件が失敗することを確認済み）。
+- **テストの注意**: Storage のエミュレータはルールが1組だけで、複数のテストファイルが同時に読み込み・片付けをすると互いに邪魔する。`storage.rules` は、`setupTestEnv(projectId, { storage: true })` と指定したテストファイルだけが読み込む。
 
 ## 7. 適用手順
 

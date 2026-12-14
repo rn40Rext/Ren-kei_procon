@@ -248,7 +248,8 @@ export async function uploadPostVideo(blob: Blob): Promise<string> {
   // TODO(#41): users/{uid}/videos/{videoId} へ移行する。現状は所有者情報を
   // パスに含まないため、Rulesで所有者を判定できない。
   const storageRef = ref(storage, `videos/${Date.now()}.mp4`);
-  await uploadBytes(storageRef, blob);
+  // storage.rules は、動画(video/*)以外を受け付けない。種類が分からない録画でも、動画として送る
+  await uploadBytes(storageRef, blob, { contentType: blob.type.startsWith('video/') ? blob.type : 'video/mp4' });
   return getDownloadURL(storageRef);
 }
 

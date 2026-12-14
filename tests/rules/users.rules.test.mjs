@@ -47,7 +47,7 @@ test("role:'user'で作成してからなら、プロフィールをmerge保存�
   const dave = testEnv.authenticatedContext("dave").firestore();
   await assertSucceeds(
     dave.doc("users/dave").set({
-      uid: "dave", name: "dave", nickname: "", mail: "dave@example.com", icon: "", profile: "",
+      uid: "dave", name: "dave", nickname: "", icon: "", profile: "",
       danceStyle: null, role: "user", createdAt: new Date(), updatedAt: new Date(),
     })
   );

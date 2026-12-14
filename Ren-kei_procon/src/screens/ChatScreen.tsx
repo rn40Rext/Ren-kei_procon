@@ -109,6 +109,7 @@ export default function ChatScreen({ route, navigation }: NativeStackScreenProps
             style={styles.input}
             value={inputText}
             onChangeText={setInputText}
+            maxLength={1000}
             placeholder="言の葉を届ける…"
             placeholderTextColor={colors.textMuted}
           />

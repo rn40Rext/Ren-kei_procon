@@ -469,6 +469,24 @@ firebase emulators:exec --only firestore,storage "npm run test:rules"
 
 `npx tsc --noEmit`でエラーが無いことを確認済み。エミュレータでのマルチユーザーシナリオ（他連メンバーの投稿が一覧に出ないこと）は未確認（既存のRules Unit Testsは`posts`のread/write権限自体を検証するものであり、本変更はクライアント側の表示ロジックのため対象外）。
 
+### セキュリティの洗い出しで閉じた穴（2026-12時点・firestore.rules）
+
+実際の利用者が使い始める前に、ルールを読み直して見つかった穴のうち、**ルールだけで閉じられるもの**を閉じた。確認は `tests/rules/hardening.rules.test.mjs`（修正前のルールでは15件が失敗し、修正後は通ることを確認した）。
+
+| 穴 | 修正 |
+| --- | --- |
+| コメントの `type` を、あとから `instructor`（師匠の教え）に書き換えると、連の管理者でないのに「○○連の連長」を名乗れる | コメントの更新は**本文（`text`）と `updatedAt` だけ**。`type`・`renId`・`userId` は変更不可。本文は1〜1000文字 |
+| 投稿者本人が、自分の投稿の `score`（極め度）・`videoUrl`・`videoId`・`authorName` を書き換えられる | 投稿の更新は**題名・概要・タグ・`challengeId` だけ**。`challengeId` は、まだ付いていない投稿に、**実在するお題へ1回だけ**付けられる |
+| 存在しない投稿に、いいね・コメントを付けて、親のない投稿ができる | `postExists(postId)` を、いいね・コメントの作成の条件に追加 |
+| `users` に、メールアドレス（`mail`）など、決まっていない項目を書ける。`users` はログインした全員が読める | `validUserKeys`（許可リスト: `uid`・`name`・`nickname`・`icon`・`profile`・`danceStyle`・`role`・`createdAt`・`updatedAt`）を、作成・更新の条件に追加 |
+| コメントに、決まっていない項目を書ける | 作成時の項目を許可リスト（`userId`・`userName`・`text`・`type`・`renId`・`createdAt`）に限定。`userName` は100文字まで |
+| チャットのメッセージに、長さ・項目の検査がない | 本文は1〜1000文字、項目は `text`・`senderId`・`createdAt` のみ |
+
+- アプリの入力欄にも、上限を付けた（チャット1000文字、ニックネーム50文字）。上限を超えた入力で、送信や登録のあとから失敗するのを防ぐ。
+- 本番の `users`・`posts`・`comments` の項目は、許可リストに収まることを、キー名だけを読み取って確認した（値は見ていない）。
+- **古い画面（ブラウザのキャッシュ）から、新規登録すると `mail` を書こうとして拒否される**。`index.html` は `no-cache` なので、通常は新しい画面に切り替わる。
+- **まだ残っているもの**（別のまとまりで対応）: 公開動画の保存先（`storage.rules` の `videos/`）の上書き・種類の検査、`videos.storagePath` を書き換えて他人のファイルを削除できる問題（`onVideoDeleted`）、お誘いの送信者名のなりすまし（`invitations`・`onInvitationWrite`）、投稿の作者名のなりすまし（`publishPost`）。
+
 ## 7. 適用手順
 
 1. 上記 Rules を `firestore.rules` / `storage.rules` へ反映（サンプルの `restaurants` は削除）

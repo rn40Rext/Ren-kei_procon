@@ -13,6 +13,7 @@
     --model  モデル(.task)の場所。既定は MODEL_PATH。
     --crop   演奏者など他の人が映り込む場合に範囲を絞る。
              例: --crop 0.15 0.90 0.0 1.0  （左右15%〜90%だけ使う）
+    --profile 採点の基準。male（男踊り・既定）/ female（女踊り）。
     --save   骨格を .npz に保存して次回以降の再採点を速くする。
     --json   結果を JSON で出す（アプリ組み込み時の受け渡し用）。
 
@@ -37,7 +38,7 @@ MODEL_PATH = os.environ.get(
 
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
-        description="阿波踊り（男踊り）の動画を採点します。",
+        description="阿波踊り（男踊り・女踊り）の動画を採点します。",
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="例:\n"
                "  python score_video.py dance.MOV\n"
@@ -49,6 +50,8 @@ def build_parser() -> argparse.ArgumentParser:
                    help="姿勢推定モデル(.task)の場所")
     p.add_argument("--crop", nargs=4, type=float, metavar=("X0", "X1", "Y0", "Y1"),
                    help="切り出し範囲(0..1)。他の人が映り込む場合に使う")
+    p.add_argument("--profile", choices=("male", "female"), default="male",
+                   help="採点の基準にする踊り（male=男踊り / female=女踊り）。既定は male")
     p.add_argument("--save", action="store_true",
                    help="骨格データを .npz に保存する")
     p.add_argument("--json", action="store_true",
@@ -89,7 +92,7 @@ def main() -> int:
 
     # 重いライブラリは入力確認のあとで読み込む（誤入力時の待ち時間を減らす）
     import numpy as np
-    from renkei import default_pipeline
+    from renkei import pipeline_for
     from renkei.pose_extractor import extract_pose
     from renkei.validate import describe_runs, validate
 
@@ -140,7 +143,7 @@ def main() -> int:
             "20 秒以上（できれば 30 秒）が必要です。")
 
     # ---- 3. 採点 ----
-    report = default_pipeline().run(seq)
+    report = pipeline_for(args.profile).run(seq)
 
     # ---- 4. 出力 ----
     if args.json:

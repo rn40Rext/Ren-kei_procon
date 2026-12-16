@@ -84,6 +84,33 @@ const FEEDBACK: Record<string, {good: string; improve: string}> = {
   },
 };
 
+/**
+ * 女踊りで文言を差し替える項目(暫定。docs/design/ai-basic-motion.md 6章)。
+ * 女踊りは腰を落とすほど良いわけではなく、上体を起こして膝を軽く曲げる。
+ * ここに無い項目は FEEDBACK を使う。
+ */
+const FEEDBACK_FEMALE: Record<string, {good: string; improve: string}> = {
+  HAND_ABOVE_HEAD: {
+    good: "手を頭の上に高く保てていました",
+    improve: "手が下がりがちです。頭の上に高く保ちましょう",
+  },
+  HIP_LOW: {
+    good: "腰の高さを保てていました",
+    improve: "腰の高さが基準から外れがちです。膝を軽く曲げた高さを保ちましょう",
+  },
+  HAND_POSITION: {
+    good: "手が頭の上にまとまっていました",
+    improve: "手が広がりがちです。頭の上でまとめましょう",
+  },
+  BASE_POSTURE: {
+    good: "上体を起こした基本姿勢を保てていました",
+    improve: "上体をまっすぐ起こし、膝を軽く曲げた姿勢を保ちましょう",
+  },
+};
+
+/** 踊りの種類(FN-01 の danceType と同じ) */
+export type DanceType = "male" | "female";
+
 // 0〜100の範囲に収める / 小数第1位で四捨五入する
 const clamp100 = (v: number): number => Math.max(0, Math.min(100, v));
 const round1 = (v: number): number => Math.round(v * 10) / 10;
@@ -139,11 +166,13 @@ export function rhythmScore(r: RhythmInput | undefined): number | undefined {
  * 集計値から Analysis Score を確定する。
  * @param {Record<string, RuleMetricSummary>} metrics ルール別集計
  * @param {RhythmInput | undefined} rhythm リズム推定
+ * @param {DanceType} danceType 踊りの種類。女踊りは一部の文言を差し替える
  * @return {ScoreResult} 総合・項目別・フィードバック
  */
 export function computeAnalysisScore(
   metrics: Record<string, RuleMetricSummary>,
   rhythm?: RhythmInput,
+  danceType: DanceType = "male",
 ): ScoreResult {
   // 手の高さは RULE-01 と RULE-02(キープ)を合わせて評価する
   const handAttempts =
@@ -179,11 +208,14 @@ export function computeAnalysisScore(
   if (posture !== undefined) scores.basePostureScore = round1(posture);
 
   // 総合 = 仕様書 7.7 の 4 項目(手の高さ / 腰 / 停止 / リズム)の単純平均(TBD-05)。
-  // 手の位置・基本姿勢は項目別に出すが、重みが決まるまで総合には入れない
+  // 手の位置・基本姿勢は項目別に出すが、重みが決まるまで総合には入れない。
+  // 女踊り(暫定): 「手を止める」は男踊りの指導なので評価しない。その枠に、
+  // 女踊りで男踊りといちばん差が出る「手の位置」(頭上でまとめる)を入れる
+  // (さゝゆり連の熟練者・正面: 頭からの水平距離 女踊り 0.10 / 男踊り 0.53)
   const core = [
     scores.handHeightScore,
     scores.hipHeightScore,
-    scores.stopScore,
+    danceType === "female" ? scores.handPositionScore : scores.stopScore,
     scores.rhythmScore,
   ].filter((v): v is number => typeof v === "number");
   const totalScore =
@@ -194,7 +226,9 @@ export function computeAnalysisScore(
   const feedback: FeedbackItem[] = [];
   const push = (ruleId: string, score: number | undefined) => {
     if (score === undefined) return;
-    const text = FEEDBACK[ruleId];
+    const text =
+      (danceType === "female" ? FEEDBACK_FEMALE[ruleId] : undefined) ??
+      FEEDBACK[ruleId];
     if (!text) return;
     feedback.push(
       score >= 70 ?

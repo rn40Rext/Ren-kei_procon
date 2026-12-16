@@ -8,6 +8,11 @@ A **Python, offline** scoring engine: one finished video → MediaPipe Pose → 
 axes (hand height / arm form / hand spread / hand entry / hip lowness / rhythm / stance /
 namba) → total, upper-body and lower-body scores with per-axis reasons and raw metrics.
 
+Two configurations: `default_pipeline()` (men's dance, `SASAYURI_MALE`) and
+`female_pipeline()` (women's dance, `SASAYURI_FEMALE`; drops hand entry and hip lowness,
+adds `TorsoUprightScorer` and `KneeBendScorer`). Select with `score_video.py --profile male|female`
+or `pipeline_for(danceType)`. The women's-dance axes are provisional.
+
 It is **not** what runs inside the app. The app's real-time Rule Engine lives in
 `Ren-kei_procon/src/features/rules/` (TypeScript) and the server-side Analysis Score in
 `functions/src/analysis/`. This engine is the **calibration and validation tool**:

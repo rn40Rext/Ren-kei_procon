@@ -98,8 +98,12 @@ export class RuleEvaluator {
     this.missAfter = def.missAfterMs ?? DEFAULT_MISS_AFTER_MS;
   }
 
+  /**
+   * 採点・表示で使うルール ID。scoreAs があればそちら(女踊り用の HIP_LOW_F を
+   * HIP_LOW として集計する等)。発火イベント・ゲージ・集計はすべてこの ID を使う。
+   */
   get ruleId(): string {
-    return this.def.ruleId;
+    return this.def.scoreAs ?? this.def.ruleId;
   }
 
   get currentState(): RuleState {
@@ -162,7 +166,7 @@ export class RuleEvaluator {
           this.readyStartMs = timestampMs;
           this.state = "MISS";
           return {
-            ruleId: this.def.ruleId,
+            ruleId: this.ruleId,
             grade: "MISS",
             timestampMs,
             value: primary,
@@ -189,7 +193,7 @@ export class RuleEvaluator {
           this.cooldownUntilMs = timestampMs + this.cooldown;
           const grade: Grade = ideal ? "GREAT" : "GOOD";
           return {
-            ruleId: this.def.ruleId,
+            ruleId: this.ruleId,
             grade,
             timestampMs,
             value: primary,
@@ -227,7 +231,7 @@ export class RuleEvaluator {
       closeness = closenessOf(this.conditions[0], this.lastValue);
     }
     return {
-      ruleId: this.def.ruleId,
+      ruleId: this.ruleId,
       side: this.side,
       state: this.state,
       progress: this.progress(timestampMs),
@@ -235,6 +239,32 @@ export class RuleEvaluator {
       value: this.lastValue,
     };
   }
+}
+
+/**
+ * そのフレームの指標値がルールの最低基準(GOOD ライン)をすべて満たすか。
+ * 維持率型の項目(HIP_LOW / BASE_POSTURE)の保持時間の集計に使う。
+ * 閾値はルール定義から取るので、男踊り・女踊りや Firestore の上書きにそのまま従う。
+ * 指標が 1 つでも欠けていれば value: null / inRange: false。
+ */
+export function goodRangeOf(
+  def: RuleDefinition,
+  values: MetricValues,
+  side?: Side
+): { value: number | null; inRange: boolean } {
+  const conds = allConditions(def);
+  const vs: number[] = [];
+  for (const c of conds) {
+    const v = values[metricKey(c.metric, side)];
+    if (v === null || v === undefined || !Number.isFinite(v)) return { value: null, inRange: false };
+    vs.push(v);
+  }
+  return { value: vs[0], inRange: conds.every((c, i) => inRange(c, vs[i], 0)) };
+}
+
+/** ルールがその踊りの種類に適用されるか。danceType 未指定・'all'・未選択なら適用(TBD-03) */
+export function appliesToDance(def: RuleDefinition, danceType?: "male" | "female"): boolean {
+  return !(def.danceType && def.danceType !== "all" && danceType && def.danceType !== danceType);
 }
 
 /**
@@ -253,7 +283,7 @@ export function createEvaluators(
   const out: RuleEvaluator[] = [];
   for (const def of defs) {
     if (!def.enabled) continue;
-    if (def.danceType && def.danceType !== "all" && danceType && def.danceType !== danceType) continue;
+    if (!appliesToDance(def, danceType)) continue;
     if (def.scoreParts && scorePart && !def.scoreParts.includes(scorePart)) continue;
     if (def.side === "both") {
       out.push(new RuleEvaluator(def, "left"), new RuleEvaluator(def, "right"));
@@ -270,11 +300,16 @@ export function createEvaluators(
  * 選んだ部位のルールを評価するのに脚(膝・足首)が映っている必要があるか。
  * UI の構図ガイド(「全身」か「上半身」か)に使う。
  */
-export function requiresLowerBody(defs: RuleDefinition[], scorePart?: ScorePart): boolean {
+export function requiresLowerBody(
+  defs: RuleDefinition[],
+  scorePart?: ScorePart,
+  danceType?: "male" | "female"
+): boolean {
   return defs.some(
     (def) =>
       def.enabled &&
       def.needsLowerBody === true &&
+      appliesToDance(def, danceType) &&
       !(def.scoreParts && scorePart && !def.scoreParts.includes(scorePart))
   );
 }

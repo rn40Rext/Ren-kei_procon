@@ -217,3 +217,50 @@ def default_pipeline(profile=None) -> ScoringPipeline:
         # 連動
         (NambaScorer(), 1.0),                # 右手右足を同時に出す
     ], profile=profile)
+
+
+def female_pipeline(profile=None) -> ScoringPipeline:
+    """女踊りの構成（暫定）。
+
+    男踊りの聞き取りにしか根拠の無い軸は外し、女踊りの実測で男踊りと
+    はっきり差が出た点を軸に加えた（scorers/female.py）。
+
+    外した軸:
+      - 手の出し方（HandEntryScorer）: 「手は上から出す」は男踊りの指導。
+        女踊りは手を常に頭上に保つ（キープ率 1.00）ため、下から出す局面が無い。
+      - 腰の低さ（HipLownessScorer）: 「低いほどかっこいい」は男踊りの聞き取り。
+        女踊りは膝を軽く曲げる程度なので、両側の KneeBendScorer に置き換える。
+    残した軸:
+      - なんば: 阿波踊り全体の特徴として聞き取ったもの。女踊りの熟練者も
+        横からの映像で 100 点（正面は男踊りと同じく参考値）。
+      - 手の位置（HandSpreadScorer）: 男踊りと同じ決め方（熟練者・正面の実測）。
+    重みは男踊りの構成をそのまま引き継いだ（手の出し方の 0.20 を上体の起こしへ、
+    腰の低さの 0.4 を膝の曲げ具合へ）。指導者への確認後に見直す。
+    """
+    from .profiles import SASAYURI_FEMALE
+    profile = profile or SASAYURI_FEMALE
+    from .scorers import (ArmFormScorer, HandHeightScorer, HandSpreadScorer,
+                          KneeBendScorer, NambaScorer, RhythmScorer,
+                          StanceWidthScorer, TorsoUprightScorer)
+    return ScoringPipeline([
+        # 上半身
+        (HandHeightScorer(profile), 0.35),   # 手を常に頭上に保つ
+        (ArmFormScorer(profile), 0.30),      # 肘をやや伸ばした構え
+        (HandSpreadScorer(profile), 0.15),   # 手を頭上でまとめる
+        (TorsoUprightScorer(profile), 0.20), # 上体を起こす（女踊り）
+        # 下半身
+        (KneeBendScorer(profile), 0.4),      # 膝を軽く曲げる（女踊り）
+        (RhythmScorer(profile), 0.4),        # 2 拍子に乗れているか
+        (StanceWidthScorer(profile), 0.2),   # 足幅は狭め
+        # 連動
+        (NambaScorer(), 1.0),
+    ], profile=profile)
+
+
+def pipeline_for(dance: str) -> ScoringPipeline:
+    """踊りの種類（'male' / 'female'。アプリの danceType と同じ）に合う構成を返す。"""
+    if dance == "female":
+        return female_pipeline()
+    if dance == "male":
+        return default_pipeline()
+    raise ValueError(f"未知の踊りの種類: {dance}")

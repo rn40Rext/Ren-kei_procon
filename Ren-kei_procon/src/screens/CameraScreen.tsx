@@ -49,6 +49,12 @@ const GAUGE_LABELS: Record<string, string> = {
   BASE_POSTURE: "基本姿勢",
 };
 
+/** 女踊りで表示名を変える項目(腰は「低いほど良い」ではなく基準の高さを保つ) */
+const GAUGE_LABELS_FEMALE: Record<string, string> = {
+  ...GAUGE_LABELS,
+  HIP_LOW: "腰の高さ",
+};
+
 /** 判定(GREAT/GOOD/MISS)ごとの文字色 */
 const GRADE_COLORS: Record<string, string> = {
   GREAT: colors.gold,
@@ -71,10 +77,13 @@ const STATUS_LABEL: Record<string, string> = {
 };
 
 /** 左右 2 つある評価器はゲージ上では 1 本にまとめる(進捗・近さの大きいほう)。 */
-function mergeGauges(gauges: RuleSnapshot[]): { ruleId: string; label: string; value: number; holding: boolean }[] {
+function mergeGauges(
+  gauges: RuleSnapshot[],
+  labels: Record<string, string> = GAUGE_LABELS
+): { ruleId: string; label: string; value: number; holding: boolean }[] {
   const map = new Map<string, { ruleId: string; label: string; value: number; holding: boolean }>();
   for (const g of gauges) {
-    const label = GAUGE_LABELS[g.ruleId];
+    const label = labels[g.ruleId];
     if (!label) continue;
     const v = g.state === "HOLDING" ? 0.5 + 0.5 * g.progress : g.state === "NOT_READY" ? 0 : 0.5 * g.closeness;
     const cur = map.get(g.ruleId);
@@ -175,7 +184,10 @@ export default function CameraScreen() {
   }, [snapshot.status, onFinish]);
 
   // ゲージに出す値と、今の状態(採点中か・構え待ちか)
-  const gauges = useMemo(() => mergeGauges(snapshot.gauges), [snapshot.gauges]);
+  const gauges = useMemo(
+    () => mergeGauges(snapshot.gauges, danceType === "female" ? GAUGE_LABELS_FEMALE : GAUGE_LABELS),
+    [snapshot.gauges, danceType]
+  );
   const analyzing = snapshot.status === "analyzing";
   const waitingStance = snapshot.status === "waitingStance";
   const startDelay = snapshot.status === "startDelay";

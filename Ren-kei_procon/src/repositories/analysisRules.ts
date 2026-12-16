@@ -71,7 +71,13 @@ export async function loadRuleSet(): Promise<LoadedRuleSet> {
         rhythm = { ...DEFAULT_RULE_SET.rhythm, ...(rhythmField as Partial<RhythmConfig>) };
       }
     });
-    const rules = DEFAULT_RULE_SET.rules.map((r) => remote.get(r.ruleId) ?? r);
+    // Firestore の値を既定値に重ねる(丸ごと置き換えない)。Firestore 側に無いフィールドは
+    // 既定値を残す: v2 で足した danceType / scoreAs を持たない古いドキュメント(v1 の投入分)
+    // でも、男踊りのルールが女踊りで評価されないようにするため
+    const rules = DEFAULT_RULE_SET.rules.map((r) => {
+      const over = remote.get(r.ruleId);
+      return over ? { ...r, ...over } : r;
+    });
     for (const [id, r] of remote) {
       if (!rules.some((x) => x.ruleId === id)) rules.push(r);
     }

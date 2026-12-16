@@ -69,6 +69,13 @@ export type RuleDefinition = RuleCondition & {
   /** 適用する踊りの種類。省略時は共通(TBD-03 の暫定: 案 C) */
   danceType?: DanceType | "all";
   /**
+   * 採点・表示で使うルール ID。省略時は ruleId。
+   * 男踊りと女踊りで同じ項目の閾値を変えたいとき、ruleId は別(Firestore の
+   * ドキュメント ID が重複しないよう HIP_LOW_F 等)にして、scoreAs で同じ項目
+   * (HIP_LOW)として集計させる。サーバ(FN-01)の採点はこの ID で行われる。
+   */
+  scoreAs?: string;
+  /**
    * 適用する採点部位。省略時は全部位で評価する。
    * 「手だけ」を選んだときに脚のルールまで評価すると、脚が映っていない構図で
    * 一生 NOT_READY になり、何も判定されない。

@@ -128,3 +128,47 @@ test("スコアは 0〜100 に収まる", () => {
   });
   assert.equal(r.scores.hipHeightScore, 100);
 });
+
+test("女踊り: 手を止める(男踊りのみ)が無くても 3 項目の平均で総合を出す", () => {
+  const empty = {greatCount: 0, goodCount: 0, missCount: 0};
+  const r = computeAnalysisScore(
+    {
+      HAND_ABOVE_HEAD: {...empty, attempts: 2, greatCount: 2},
+      HIP_LOW: {...empty, attempts: 1, holdRatio: 0.5},
+    },
+    {userBpm: 112, baseBpm: 112},
+    "female",
+  );
+  assert.equal(r.scores.stopScore, undefined);
+  // (100 + 50 + 100) / 3
+  assert.equal(r.totalScore, 83.3);
+});
+
+test("女踊り: 腰の項目は「腰を落とす」ではなく女踊りの文言を返す", () => {
+  const empty = {greatCount: 0, goodCount: 0, missCount: 0};
+  const metrics = {HIP_LOW: {...empty, attempts: 1, holdRatio: 0.2}};
+  const female = computeAnalysisScore(metrics, undefined, "female");
+  const male = computeAnalysisScore(metrics, undefined, "male");
+  const f = female.feedback.find((x) => x.ruleId === "HIP_LOW");
+  const m = male.feedback.find((x) => x.ruleId === "HIP_LOW");
+  assert.equal(f?.type, "improve");
+  assert.match(f?.message ?? "", /膝を軽く曲げ/);
+  assert.notEqual(f?.message, m?.message);
+  // 点数は踊りの種類で変わらない(閾値はクライアントのルール定義側で切り替わる)
+  assert.equal(female.totalScore, male.totalScore);
+});
+
+test("女踊り: 総合は手の高さ・腰・手の位置・リズム(男踊りは手の位置を総合に入れない)", () => {
+  const empty = {greatCount: 0, goodCount: 0, missCount: 0};
+  const metrics = {
+    HAND_ABOVE_HEAD: {...empty, attempts: 1, greatCount: 1},
+    HAND_POSITION: {...empty, attempts: 2, greatCount: 1, missCount: 1},
+    HAND_STOP: {...empty, attempts: 1, greatCount: 1},
+  };
+  const total = (d: "male" | "female") =>
+    computeAnalysisScore(metrics, undefined, d).totalScore;
+  // 女踊り: (100 + 50) / 2。手を止める(男踊りのみ)は入れない
+  assert.equal(total("female"), 75);
+  // 男踊り: (100 + 100) / 2。手の位置は入れない
+  assert.equal(total("male"), 100);
+});

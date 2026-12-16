@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { RuleEvaluator, createEvaluators, metricKey } from "./ruleEngine";
+import { RuleEvaluator, createEvaluators, goodRangeOf, metricKey } from "./ruleEngine";
 import { MetricValues, RuleDefinition, RuleEvent } from "./types";
 
 const HAND_RULE: RuleDefinition = {
@@ -162,4 +162,25 @@ test("左右別の評価器は自分の側の指標だけを見る", () => {
   assert.equal(r, null);
   assert.equal(metricKey("normalizedHandHeight", "right"), "normalizedHandHeight:right");
   assert.equal(metricKey("normalizedHipHeight", "right"), "normalizedHipHeight");
+});
+
+test("scoreAs: 評価器・発火イベント・ゲージは採点上の ID を使う(女踊りの HAND_ABOVE_HEAD_F → HAND_ABOVE_HEAD)", () => {
+  const ev = new RuleEvaluator({ ...HAND_RULE, ruleId: "HAND_ABOVE_HEAD_F", scoreAs: "HAND_ABOVE_HEAD", danceType: "female" });
+  assert.equal(ev.ruleId, "HAND_ABOVE_HEAD");
+  const events = feed(ev, new Array(20).fill(0.08));
+  assert.equal(events[0].ruleId, "HAND_ABOVE_HEAD");
+  assert.equal(ev.snapshot(1000).ruleId, "HAND_ABOVE_HEAD");
+});
+
+test("goodRangeOf: 範囲(min〜max)の両側と複合条件をルール定義から判定する", () => {
+  const band: RuleDefinition = {
+    ...HAND_RULE, ruleId: "HIP_LOW_F", metric: "normalizedHipHeight", minValue: 0.51, maxValue: 0.58,
+    idealMinValue: undefined, conditions: [{ metric: "torsoTiltDeg", maxValue: 8 }],
+  };
+  const at = (hip: number | null, tilt: number) => goodRangeOf(band, { normalizedHipHeight: hip, torsoTiltDeg: tilt });
+  assert.deepEqual(at(0.55, 3), { value: 0.55, inRange: true });
+  assert.equal(at(0.46, 3).inRange, false, "落としすぎ");
+  assert.equal(at(0.62, 3).inRange, false, "棒立ち");
+  assert.equal(at(0.55, 12).inRange, false, "上体が傾いている");
+  assert.deepEqual(at(null, 3), { value: null, inRange: false });
 });

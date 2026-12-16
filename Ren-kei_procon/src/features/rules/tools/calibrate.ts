@@ -11,7 +11,10 @@
  *   3. --out を付けると、候補を反映したルールセット JSON(analysisRules 投入用)
  *
  * 使い方:
- *   npm run calibrate -- --dir ./labeled --labels ./labeled/labels.csv [--rules rules.json] [--out suggested.json]
+ *   npm run calibrate -- --dir ./labeled --labels ./labeled/labels.csv [--danceType male|female] [--rules rules.json] [--out suggested.json]
+ *
+ *   --danceType は較正する踊りの種類(既定 male)。そのルール(danceType が一致するか共通のもの)
+ *   だけを評価・較正する。女踊りの動画は --danceType female で流すこと。
  *
  * labels.csv の形式(1 行目はヘッダ):
  *   file,label,ruleId
@@ -28,8 +31,8 @@ import { PoseSmoother } from "../../pose/preprocess";
 import { PoseFrame } from "../../pose/types";
 import { DEFAULT_RULE_SET, RuleSet, frameRules } from "../definitions";
 import { MetricsTracker } from "../metrics";
-import { createEvaluators, metricKey } from "../ruleEngine";
-import { RuleDefinition, RuleEvent, Side } from "../types";
+import { appliesToDance, createEvaluators, metricKey } from "../ruleEngine";
+import { DanceType, RuleDefinition, RuleEvent, Side } from "../types";
 
 type Label = "OK" | "NG";
 type LabeledVideo = { file: string; label: Label; ruleId?: string };
@@ -89,10 +92,15 @@ function percentile(xs: number[], p: number): number {
 }
 
 /** アプリと同じ経路で 1 本の姿勢系列を判定し、集計を返す。 */
-function analyze(file: string, frames: PoseFrame[], ruleSet: RuleSet, label: Label, ruleId?: string): VideoStats {
+/** 採点・表示上のルール ID(イベントはこの ID で発火する。types.ts の scoreAs) */
+function scoreIdOf(def: RuleDefinition): string {
+  return def.scoreAs ?? def.ruleId;
+}
+
+function analyze(file: string, frames: PoseFrame[], ruleSet: RuleSet, label: Label, danceType: DanceType, ruleId?: string): VideoStats {
   const smoother = new PoseSmoother();
   const tracker = new MetricsTracker();
-  const evaluators = createEvaluators(frameRules(ruleSet));
+  const evaluators = createEvaluators(frameRules(ruleSet), danceType);
   const stats: VideoStats = { file, label, ruleId, frames: frames.length, usableFrames: 0, rules: {}, metricSamples: {} };
   for (const raw of frames) {
     const f = smoother.apply(raw);
@@ -149,19 +157,27 @@ function fmt(v: number | null | undefined, digits = 3): string {
 function main(): void {
   const args = parseArgs(process.argv.slice(2));
   if (!args.dir || !args.labels) {
-    console.error("usage: npm run calibrate -- --dir <poseDir> --labels <labels.csv> [--rules rules.json] [--out suggested.json]");
+    console.error("usage: npm run calibrate -- --dir <poseDir> --labels <labels.csv> [--danceType male|female] [--rules rules.json] [--out suggested.json]");
     process.exit(1);
   }
   const ruleSet: RuleSet = args.rules ? (JSON.parse(readFileSync(args.rules, "utf8")) as RuleSet) : DEFAULT_RULE_SET;
+  const danceType = (args.danceType ?? "male") as DanceType;
+  if (danceType !== "male" && danceType !== "female") {
+    console.error("--danceType は male / female のどちらか");
+    process.exitCode = 1;
+    return;
+  }
+  // この踊りに適用されるルールだけを較正する(男踊りのルールを女踊りの動画で較正しない)
+  const targetRules = frameRules(ruleSet).filter((def) => def.enabled && appliesToDance(def, danceType));
   const labeled = readLabels(args.labels);
-  const results = labeled.map((l) => analyze(l.file, loadFrames(join(args.dir, l.file)), ruleSet, l.label, l.ruleId));
+  const results = labeled.map((l) => analyze(l.file, loadFrames(join(args.dir, l.file)), ruleSet, l.label, danceType, l.ruleId));
 
-  console.log(`動画 ${results.length} 本(OK ${results.filter((r) => r.label === "OK").length} / NG ${results.filter((r) => r.label === "NG").length})、ルールセット ${ruleSet.version}\n`);
+  console.log(`動画 ${results.length} 本(OK ${results.filter((r) => r.label === "OK").length} / NG ${results.filter((r) => r.label === "NG").length})、ルールセット ${ruleSet.version}、踊り ${danceType}\n`);
   console.log("## 1. 動画ごとの判定(現在の閾値)");
-  console.log("file | label | frames(usable) | " + frameRules(ruleSet).map((r) => r.ruleId).join(" | "));
+  console.log("file | label | frames(usable) | " + targetRules.map((r) => r.ruleId).join(" | "));
   for (const r of results) {
-    const cells = frameRules(ruleSet).map((def) => {
-      const s = r.rules[def.ruleId];
+    const cells = targetRules.map((def) => {
+      const s = r.rules[scoreIdOf(def)];
       return s ? `${s.success}/${s.attempts}` : "-";
     });
     console.log(`${r.file} | ${r.label} | ${r.frames}(${r.usableFrames}) | ${cells.join(" | ")}`);
@@ -170,9 +186,10 @@ function main(): void {
   console.log("\n## 2. ルール別: OK 群と NG 群の代表値と、分離する閾値の候補");
   console.log("rule | metric | 現在(GOOD) | OK群 中央値 | NG群 中央値 | 候補 | J=TPR-FPR | TPR | FPR");
   const suggested: RuleSet = JSON.parse(JSON.stringify(ruleSet));
-  for (const def of frameRules(ruleSet)) {
-    // ruleId 付きの NG はそのルールにだけ NG として効かせる。ruleId 無しの NG は全ルールに効く
-    const relevant = results.filter((r) => r.label === "OK" || !r.ruleId || r.ruleId === def.ruleId);
+  for (const def of targetRules) {
+    // ruleId 付きの NG はそのルールにだけ NG として効かせる。ruleId 無しの NG は全ルールに効く。
+    // labels.csv の ruleId は HIP_LOW のような採点上の ID でも、HIP_LOW_F のような定義の ID でもよい
+    const relevant = results.filter((r) => r.label === "OK" || !r.ruleId || r.ruleId === def.ruleId || r.ruleId === scoreIdOf(def));
     const okVals = relevant.filter((r) => r.label === "OK").map((r) => representative(def, r)).filter((v): v is number => v !== null);
     const ngVals = relevant.filter((r) => r.label === "NG").map((r) => representative(def, r)).filter((v): v is number => v !== null);
     const current = def.minValue ?? def.maxValue;

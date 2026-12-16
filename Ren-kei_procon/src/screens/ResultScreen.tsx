@@ -43,8 +43,10 @@ type ResultRoute = RouteProp<RootStackParamList, 'Result'>;
  */
 const BEGINNER_TARGET = 60;
 
-/** 項目別に表示する点数の一覧。「参考」の2項目は極め度の平均には含めない */
-const ITEMS: { key: keyof AnalysisResult; label: string; note?: string }[] = [
+type ScoreItem = { key: keyof AnalysisResult; label: string; note?: string };
+
+/** 項目別に表示する点数の一覧(男踊り)。「参考」の2項目は極め度の平均には含めない */
+const ITEMS: ScoreItem[] = [
   { key: 'handHeightScore', label: '手の高さ' },
   { key: 'hipHeightScore', label: '腰の低さ' },
   { key: 'stopScore', label: '手を止める' },
@@ -52,6 +54,24 @@ const ITEMS: { key: keyof AnalysisResult; label: string; note?: string }[] = [
   { key: 'handPositionScore', label: '手の位置', note: '参考（極め度に含まず）' },
   { key: 'basePostureScore', label: '基本姿勢', note: '参考（極め度に含まず）' },
 ];
+
+/**
+ * 女踊り(暫定)。「手を止める」は男踊りの指導なので評価せず、代わりに「手の位置」を極め度に入れる。
+ * 腰は「低いほど良い」ではなく基準の高さに保てたかを見る(functions/src/analysis/score.ts)。
+ */
+const ITEMS_FEMALE: ScoreItem[] = [
+  { key: 'handHeightScore', label: '手の高さ' },
+  { key: 'hipHeightScore', label: '腰の高さ' },
+  { key: 'handPositionScore', label: '手の位置' },
+  { key: 'rhythmScore', label: 'リズム' },
+  { key: 'basePostureScore', label: '基本姿勢', note: '参考（極め度に含まず）' },
+];
+
+/** 極め度に入る項目の説明(男踊り / 女踊り) */
+const TOTAL_NOTE = {
+  male: '手の高さ・腰の低さ・手を止める・リズムのうち、評価できた項目の平均です（100点満点）。',
+  female: '女踊りの基準で、手の高さ・腰の高さ・手の位置・リズムのうち、評価できた項目の平均です（100点満点）。',
+} as const;
 
 // 点数に応じて表示色を変える(80点以上は金、60点以上は明るい金、それ未満は赤)
 function scoreColor(v: number): string {
@@ -182,8 +202,10 @@ export default function ResultScreen() {
     );
   }
   const r = result as AnalysisResult;
+  // 採点時の踊りの種類(FN-01 が rawMetrics に残す)。古い結果には無いので男踊り扱い
+  const dance = r.rawMetrics?.danceType === 'female' ? 'female' : 'male';
   // 点数が付いている項目だけを表示する
-  const items = ITEMS.filter((it) => typeof r[it.key] === 'number');
+  const items = (dance === 'female' ? ITEMS_FEMALE : ITEMS).filter((it) => typeof r[it.key] === 'number');
 
   return (
     <SafeAreaView style={styles.container}>
@@ -193,11 +215,11 @@ export default function ResultScreen() {
         <Text style={styles.title}>解析結果</Text>
         <Text style={styles.lead}>基本動作トレーニング（AI解析①）。判定ルールの根拠から算出した評価です。</Text>
 
-        {/* 極め度 = 手の高さ・腰の低さ・手を止める・リズムのうち評価できた項目の平均(サーバで確定。functions/src/analysis/score.ts) */}
+        {/* 極め度 = 手の高さ・腰・手を止める(女踊りは手の位置)・リズムのうち評価できた項目の平均(サーバで確定。functions/src/analysis/score.ts) */}
         <View style={styles.totalCard}>
           <Text style={styles.totalLabel}>{lexicon.aiScore}</Text>
           <ScoreRevealAnimation score={r.totalScore} style={styles.totalReveal} />
-          <Text style={styles.totalNote}>手の高さ・腰の低さ・手を止める・リズムのうち、評価できた項目の平均です（100点満点）。</Text>
+          <Text style={styles.totalNote}>{TOTAL_NOTE[dance]}</Text>
           <Text style={styles.totalBenchmark}>初心者の目安：{BEGINNER_TARGET}点前後(参考値。上級者の踊りを厳密に測るものではありません)</Text>
         </View>
 

@@ -136,8 +136,6 @@ export function useLiveAnalysis(options: LiveAnalysisOptions) {
   const gaugesRef = useRef<RuleSnapshot[]>([]);
   /** 選んだ部位のルールが脚を必要とするか(構図ガイドと信頼度判定に使う) */
   const needsLowerBodyRef = useRef(true);
-  /** 今回評価しているルール ID。保持率の集計対象を絞るのに使う */
-  const activeRuleIdsRef = useRef<Set<string>>(new Set());
   /** RHYTHM が今回の部位で有効か */
   const rhythmActiveRef = useRef(true);
   /** FN-01 だけ失敗したときの再試行用。動画と姿勢系列は保存済み */
@@ -262,7 +260,6 @@ export function useLiveAnalysis(options: LiveAnalysisOptions) {
     if (!ruleSet || !source) return;
     const { danceType, scorePart } = optionsRef.current;
     evaluatorsRef.current = createEvaluators(frameRules(ruleSet), danceType, scorePart);
-    activeRuleIdsRef.current = new Set(evaluatorsRef.current.map((e) => e.ruleId));
     smootherRef.current.reset();
     trackerRef.current.reset();
     recorderRef.current.reset();
@@ -384,18 +381,8 @@ export function useLiveAnalysis(options: LiveAnalysisOptions) {
     gaugesRef.current = gauges;
 
     if (session) {
-      // 保持率は「実際に評価しているルール」だけ集計する。
-      // 評価していないルールを入れると、「手だけ」を選んだのに腰のスコアが
-      // 付いてしまう(全身が映っていると値自体は計算できてしまうため)
-      const active = activeRuleIdsRef.current;
-      if (active.has("HIP_LOW")) {
-        const hip = SessionAggregator.hipLowInRange(values);
-        session.trackHold("HIP_LOW", hip.value, hip.inRange, t);
-      }
-      if (active.has("BASE_POSTURE")) {
-        const posture = values.basePostureMargin;
-        session.trackHold("BASE_POSTURE", posture ?? null, posture !== null && posture !== undefined && posture >= 0, t);
-      }
+      // 維持率(腰・基本姿勢)は評価中のルール定義の基準で集計する(男踊り / 女踊りに従う)
+      session.trackHolds(evaluatorsRef.current, values, t);
       session.endFrame(t);
     }
 
@@ -456,9 +443,9 @@ export function useLiveAnalysis(options: LiveAnalysisOptions) {
       const source = sourceRef.current;
       if (!ruleSet || !source || statusRef.current !== "ready") return;
       const defs = frameRules(ruleSet);
-      const { scorePart } = optionsRef.current;
+      const { danceType, scorePart } = optionsRef.current;
       // 構図の警告は構え待ちの間から出すので、脚が要るかはここで決める
-      needsLowerBodyRef.current = requiresLowerBody(defs, scorePart);
+      needsLowerBodyRef.current = requiresLowerBody(defs, scorePart, danceType);
       // RHYTHM は状態機械を持たないので評価器に現れない。別途 rhythm 側で扱う
       const rhythmDef = ruleSet.rules.find((r) => r.ruleId === RHYTHM_RULE_ID);
       rhythmActiveRef.current =

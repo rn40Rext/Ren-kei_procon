@@ -285,6 +285,7 @@ export const finalizeBasicAnalysis = onCall(async (request) => {
   const {totalScore, scores, feedback} = computeAnalysisScore(
     req.metrics,
     req.rhythm,
+    req.danceType,
   );
 
   const result = await db.runTransaction(async (tx) => {

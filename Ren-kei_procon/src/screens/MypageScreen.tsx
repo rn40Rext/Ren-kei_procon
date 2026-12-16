@@ -10,6 +10,8 @@ import {
 } from 'react-native';
 import { Alert } from '../utils/alert';
 import { useNavigation } from '@react-navigation/native';
+import { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import type { RootStackParamList } from '../navigation/AppNavigator';
 import { ChevronRight, Settings, Mail, LogOut, ShieldCheck, Camera, TrendingUp } from 'lucide-react-native';
 import { IconWagasa, IconEnbuPlay } from '../components/awaIcons';
 import { signOut } from 'firebase/auth';
@@ -38,7 +40,7 @@ const ROLE_LABEL: Record<Role, string> = {
 
 /** 稽古手帳(マイページ)。プロフィール編集・稽古実績の集計・各種管理画面への導線をまとめる */
 export default function MypageScreen() {
-  const navigation = useNavigation<any>();
+  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList, 'Mypage'>>();
   const { uid } = useAuth();
 
   // 稽古の記録(analysisResults)から実データで集計する。以前は固定の見本値だった
@@ -260,7 +262,7 @@ export default function MypageScreen() {
           {!editing ? (
             <View style={styles.statRow}>
               {keikoStats.map((s, i) => (
-                <View key={s.label} style={[styles.statItem, i > 0 && styles.statDivider]}>
+                <View key={s.label} style={styles.statItem}>
                   <Text style={styles.statValue}>
                     {s.value}
                     {s.unit ? <Text style={styles.statUnit}>{s.unit}</Text> : null}
@@ -272,30 +274,24 @@ export default function MypageScreen() {
           ) : null}
         </View>
 
-        {/* 稽古の記録: 成長曲線・練習動画一覧・マイ連への入口 */}
-        <View style={styles.section}>
-          <Text style={styles.sectionLabel}>稽古の記録</Text>
-          <TouchableOpacity style={styles.menuItem} onPress={() => navigation.navigate('GrowthChart')}>
-            <View style={styles.menuLeft}>
-              <TrendingUp size={19} color={colors.gold} />
-              <Text style={styles.menuText}>成長の記録</Text>
-            </View>
-            <ChevronRight size={18} color={colors.textMuted} />
-          </TouchableOpacity>
-          <TouchableOpacity style={styles.menuItem} onPress={() => navigation.navigate('VideoList')}>
-            <View style={styles.menuLeft}>
-              <IconEnbuPlay size={19} color={colors.gold} />
-              <Text style={styles.menuText}>練習動画一覧</Text>
-            </View>
-            <ChevronRight size={18} color={colors.textMuted} />
-          </TouchableOpacity>
-          <TouchableOpacity style={styles.menuItem} onPress={() => navigation.navigate('Group')}>
-            <View style={styles.menuLeft}>
-              <IconWagasa size={19} color={colors.gold} />
-              <Text style={styles.menuText}>マイ連（所属している連）</Text>
-            </View>
-            <ChevronRight size={18} color={colors.textMuted} />
-          </TouchableOpacity>
+        {/* 稽古の記録: 成長の記録・練習動画・マイ連への入口を、アイコン付きの大きな札で横に並べる */}
+        <View style={styles.recordHead}>
+          <Text style={styles.recordHeadText}>稽古の記録</Text>
+        </View>
+        <View style={styles.recordRow}>
+          {[
+            { key: 'GrowthChart' as const, label: '成長の記録', note: '極め度の移り変わり', Icon: TrendingUp },
+            { key: 'VideoList' as const, label: '練習動画', note: '撮った演舞を見返す', Icon: IconEnbuPlay },
+            { key: 'Group' as const, label: 'マイ連', note: '所属している連', Icon: IconWagasa },
+          ].map(({ key, label, note, Icon }) => (
+            <TouchableOpacity key={key} style={styles.recordTile} onPress={() => navigation.navigate(key)} activeOpacity={0.85}>
+              <View style={styles.recordIcon}>
+                <Icon size={26} color={colors.gold} />
+              </View>
+              <Text style={styles.recordLabel}>{label}</Text>
+              <Text style={styles.recordNote}>{note}</Text>
+            </TouchableOpacity>
+          ))}
         </View>
 
         {/* サポート・設定: お問い合わせ・アプリ設定・プライバシーポリシー(未実装) */}
@@ -378,22 +374,56 @@ const styles = StyleSheet.create({
     borderColor: colors.indigoLine,
     backgroundColor: colors.indigoRaised,
   },
-  roleBadgeText: { ...typography.caption, color: colors.gold, fontSize: 10 },
+  roleBadgeText: { ...typography.caption, color: colors.gold, fontSize: 11 },
   profileText: { ...typography.body, color: colors.textSecondary, textAlign: 'center', marginTop: spacing.sm },
-  editText: { textAlign: 'center', ...typography.caption, color: colors.textMuted, marginTop: 4 },
+  editText: { textAlign: 'center', ...typography.caption, fontSize: 12, color: colors.gold, marginTop: spacing.sm },
 
-  // 「稽古の回数」「直近の極め度」「自己ベスト」を横に並べる行
-  statRow: { flexDirection: 'row', marginTop: spacing.xl, justifyContent: 'center' },
-  statItem: { alignItems: 'center', paddingHorizontal: spacing.lg },
-  statDivider: { borderLeftWidth: 1, borderLeftColor: colors.indigoLine },
-  statValue: { ...typography.titleSerif, color: colors.gold, fontSize: 18 },
-  statUnit: { ...typography.caption, color: colors.textMuted },
-  statLabel: { ...typography.caption, color: colors.textMuted, marginTop: 2 },
+  // 「稽古の回数」「直近の極め度」「自己ベスト」を、枠付きの札3枚で横に並べる
+  statRow: { flexDirection: 'row', marginTop: spacing.xl, gap: spacing.sm, alignSelf: 'stretch' },
+  statItem: {
+    flex: 1,
+    alignItems: 'center',
+    paddingVertical: spacing.md,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.goldLine,
+    backgroundColor: colors.indigoDeep,
+  },
+  statValue: { ...typography.titleSerif, color: colors.gold, fontSize: 26 },
+  statUnit: { ...typography.caption, fontSize: 12, color: colors.textSecondary },
+  statLabel: { ...typography.caption, fontSize: 12, color: colors.textSecondary, marginTop: 2 },
+
+  // 「稽古の記録」の見出しと、入口の札3枚(アイコンを丸い枠に入れ、名前と説明を下に置く)
+  recordHead: { paddingHorizontal: spacing.lg, marginTop: spacing.xl, marginBottom: spacing.md },
+  recordHeadText: { ...typography.titleSerif, fontSize: 18, color: colors.textPrimary },
+  recordRow: { flexDirection: 'row', gap: spacing.sm, paddingHorizontal: spacing.lg },
+  recordTile: {
+    flex: 1,
+    alignItems: 'center',
+    paddingVertical: spacing.lg,
+    paddingHorizontal: spacing.xs,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.indigoLine,
+    backgroundColor: colors.indigo,
+  },
+  recordIcon: {
+    width: 52,
+    height: 52,
+    borderRadius: 26,
+    borderWidth: 1,
+    borderColor: colors.goldLine,
+    backgroundColor: colors.goldSoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  recordLabel: { ...typography.bodyStrong, fontSize: 14, color: colors.textPrimary, marginTop: spacing.sm },
+  recordNote: { ...typography.caption, color: colors.textSecondary, marginTop: 2, textAlign: 'center' },
 
   // メニュー項目をまとめた1つのグループ(「稽古の記録」等のセクション)
   section: {
     backgroundColor: colors.indigo,
-    marginTop: spacing.md,
+    marginTop: spacing.xl,
     paddingVertical: spacing.sm,
     borderTopWidth: 1,
     borderBottomWidth: 1,

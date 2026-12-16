@@ -18,13 +18,14 @@ import {
 } from 'react-native';
 import { Alert } from '../utils/alert';
 import { useNavigation } from '@react-navigation/native';
-import { ChevronLeft, MapPin, Users, X } from 'lucide-react-native';
+import { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import type { RootStackParamList } from '../navigation/AppNavigator';
+import { MapPin, Users, X } from 'lucide-react-native';
 import { colors, spacing, radius, typography } from '../theme';
 import { Badge } from '../components/ui';
-import AppMenu from '../components/AppMenu';
-import { KasaGarland, NarutoLoader } from '../components/motifs';
-import { IconWagasa } from '../components/awaIcons';
-import { auth } from '../config/firebaseConfig';
+import ScreenHeader from '../components/ScreenHeader';
+import { NarutoLoader } from '../components/motifs';
+import { useAuth } from '../hooks/useAuth';
 import { subscribeRens } from '../repositories/renProfile';
 import { fetchRenMember } from '../repositories/renMembership';
 import { subscribeMyJoinRequests, submitJoinRequest, cancelJoinRequest } from '../repositories/joinRequests';
@@ -32,7 +33,8 @@ import type { JoinRequest, Ren } from '../types/firestore';
 
 /** 連の一覧を検索・絞り込みし、気になる連に参加を申請する画面 */
 export default function RenSearchScreen() {
-  const navigation = useNavigation<any>();
+  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList, 'RenSearch'>>();
+  const { uid } = useAuth();
 
   // 連の一覧 / 自分が出した参加申請 / 読み込み中か / 検索キーワード / 「初心者歓迎のみ」の絞り込み
   const [rens, setRens] = useState<Ren[]>([]);
@@ -65,17 +67,16 @@ export default function RenSearchScreen() {
 
   // 自分が出した参加申請をリアルタイム購読する(「申請中」の表示に使う)
   useEffect(() => {
-    const user = auth.currentUser;
-    if (!user) return;
+    if (!uid) return;
     return subscribeMyJoinRequests(
-      user.uid,
+      uid,
       setMyRequests,
       (error) => {
         console.error('申請履歴の取得に失敗しました', error);
         Alert.alert('エラー', '申請履歴の取得に失敗しました。時間をおいて画面を開き直してください');
       },
     );
-  }, []);
+  }, [uid]);
 
   // 「初心者歓迎のみ」とキーワード(連の名前・説明・地域)で絞り込んだ一覧
   const filteredRens = rens.filter((r) => {
@@ -94,9 +95,8 @@ export default function RenSearchScreen() {
     setMessage('');
     setCheckingMembership(true);
     try {
-      const user = auth.currentUser;
-      if (user) {
-        const member = await fetchRenMember(ren.id, user.uid);
+      if (uid) {
+        const member = await fetchRenMember(ren.id, uid);
         setIsMember(member?.status === 'active');
       }
     } finally {
@@ -137,23 +137,13 @@ export default function RenSearchScreen() {
 
   return (
     <SafeAreaView style={styles.container}>
-      {/* 画面上部の笠の飾りと、戻るボタン・画面名・メニューのヘッダー */}
-      <KasaGarland width={360} count={7} height={40} style={styles.garland} />
-      <View style={styles.header}>
-        <TouchableOpacity
-          style={styles.backBtn}
-          onPress={() => (navigation.canGoBack() ? navigation.goBack() : navigation.navigate('Home'))}
-          hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-        >
-          <ChevronLeft size={22} color={colors.gold} />
-        </TouchableOpacity>
-        <IconWagasa size={22} color={colors.gold} style={styles.headerIcon} />
-        <View style={{ flex: 1 }}>
-          <Text style={styles.headerTitle}>連を探す</Text>
-          <Text style={styles.headerSub}>気になる連を見つけて参加を申請する</Text>
-        </View>
-        <AppMenu />
-      </View>
+      {/* ヘッダー(共通): 提灯の飾り・戻る・画面名と注釈・メニュー */}
+      <ScreenHeader
+        title="連を探す"
+        note="気になる連を見つけて参加を申請する"
+        garland
+        onBack={() => (navigation.canGoBack() ? navigation.goBack() : navigation.navigate('Home'))}
+      />
 
       <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
         {/* キーワード検索欄と「初心者歓迎のみ表示」のチェック */}
@@ -283,20 +273,7 @@ export default function RenSearchScreen() {
 const styles = StyleSheet.create({
   // 画面全体の背景と、上部の笠の飾り
   container: { flex: 1, backgroundColor: colors.indigoDeep },
-  garland: { backgroundColor: colors.indigoDeep },
   // アイコン・画面名・説明文を並べるヘッダー。下に区切り線を引く
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.lg,
-    borderBottomWidth: 1,
-    borderColor: colors.indigoLine,
-  },
-  backBtn: { marginRight: spacing.sm },
-  headerIcon: { marginRight: spacing.md },
-  headerTitle: { ...typography.titleSerif, color: colors.textPrimary },
-  headerSub: { ...typography.caption, color: colors.textMuted, marginTop: 4 },
 
   // 一覧部分の余白と、角を少し丸めた検索欄
   body: { padding: spacing.lg },

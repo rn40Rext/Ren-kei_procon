@@ -268,7 +268,7 @@ const styles = StyleSheet.create({
   tryCard: { width: 132, marginRight: spacing.md },
   tryThumb: { width: '100%', height: 84, borderRadius: radius.sm },
   tryName: { ...typography.caption, color: colors.textPrimary, fontWeight: '700', marginTop: spacing.sm },
-  tryMeta: { ...typography.caption, color: colors.textMuted, marginTop: 2, fontSize: 10 },
+  tryMeta: { ...typography.caption, color: colors.textMuted, marginTop: 2, fontSize: 12 },
   emptyEntries: { ...typography.caption, color: colors.textMuted, paddingHorizontal: spacing.lg },
 
 });

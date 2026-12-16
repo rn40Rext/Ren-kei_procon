@@ -4,10 +4,12 @@
 import React, { useState } from 'react';
 import { View, Text, TextInput, StyleSheet, TouchableOpacity, SafeAreaView, ScrollView, ActivityIndicator } from 'react-native';
 import { Alert } from '../utils/alert';
-import { ChevronLeft, Send } from 'lucide-react-native';
-import { useNavigation, useRoute } from '@react-navigation/native';
+import { Send } from 'lucide-react-native';
+import { RouteProp, useNavigation, useRoute } from '@react-navigation/native';
+import { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import type { RootStackParamList } from '../navigation/AppNavigator';
 import { colors, spacing, radius, typography } from '../theme';
-import AppMenu from '../components/AppMenu';
+import ScreenHeader from '../components/ScreenHeader';
 import RenkeiVideo from '../components/RenkeiVideo';
 import { addComment } from '../repositories/posts';
 
@@ -16,8 +18,8 @@ const MAX_LENGTH = 1000;
 
 /** 連の管理者が、メンバーの投稿動画に「師匠の教え」としてアドバイスを書いて送る画面 */
 export default function AdviceComposeScreen() {
-  const navigation = useNavigation<any>();
-  const route = useRoute<any>();
+  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList, 'AdviceCompose'>>();
+  const route = useRoute<RouteProp<RootStackParamList, 'AdviceCompose'>>();
   // どの投稿に送るか、と画面上部に出す投稿の情報(前の画面から受け取る)
   const { postId, renId, postTitle, authorName, videoUrl } = route.params;
 
@@ -45,19 +47,11 @@ export default function AdviceComposeScreen() {
 
   return (
     <SafeAreaView style={styles.container}>
-      {/* ヘッダー: 戻るボタン・画面名・メニュー */}
-      <View style={styles.header}>
-        <TouchableOpacity
-          onPress={() => (navigation.canGoBack() ? navigation.goBack() : navigation.navigate('Home'))}
-          style={styles.backBtn}
-          hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-        >
-          <ChevronLeft color={colors.gold} size={22} />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>アドバイスを送る</Text>
-        <View style={{ flex: 1 }} />
-        <AppMenu />
-      </View>
+      {/* ヘッダー(共通): 戻る・画面名・メニュー */}
+      <ScreenHeader
+        title="アドバイスを送る"
+        onBack={() => (navigation.canGoBack() ? navigation.goBack() : navigation.navigate('Home'))}
+      />
 
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         {/* アドバイスを送る投稿(動画のサムネイル・題名・投稿者) */}
@@ -109,16 +103,6 @@ export default function AdviceComposeScreen() {
 const styles = StyleSheet.create({
   // 画面全体の背景と、戻るボタン・画面名を並べるヘッダー
   container: { flex: 1, backgroundColor: colors.indigoDeep },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.lg,
-    borderBottomWidth: 1,
-    borderColor: colors.indigoLine,
-  },
-  backBtn: { marginRight: spacing.sm },
-  headerTitle: { ...typography.titleSerif, color: colors.textPrimary, fontSize: 17 },
 
   // スクロール部分の余白
   content: { padding: spacing.xl },

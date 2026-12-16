@@ -13,14 +13,14 @@ import {
   useWindowDimensions,
 } from 'react-native';
 import { Alert } from '../utils/alert';
-import { ChevronLeft, ChevronRight, Play, Hand, Send } from 'lucide-react-native';
+import { ChevronRight, Play, Hand, Send } from 'lucide-react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../navigation/AppNavigator';
 import { colors, spacing, radius, typography, lexicon } from '../theme';
 import { Badge, MetricRow, Panel } from '../components/ui';
 import { NarutoLoader, SeigaihaBand, AsanohaBackground } from '../components/motifs';
 import RenkeiVideo from '../components/RenkeiVideo';
-import AppMenu from '../components/AppMenu';
+import ScreenHeader from '../components/ScreenHeader';
 import { useAdminRens } from '../hooks/useAdminRens';
 import {
   fetchPost,
@@ -218,19 +218,10 @@ function RealPostDetail({ postId, navigation }: { postId: string; navigation: Vi
     <SafeAreaView style={styles.container}>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         {/* ヘッダー: 広場へ戻るボタン・画面名・メニューと、その下の波の飾り */}
-        <View style={styles.topBar}>
-          <TouchableOpacity
-            style={styles.backBtn}
-            onPress={() => navigation.goBack()}
-            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-          >
-            <ChevronLeft color={colors.gold} size={22} />
-            <Text style={styles.backText}>広場へ戻る</Text>
-          </TouchableOpacity>
-          <Text style={styles.topTitle} numberOfLines={1}>演舞</Text>
-          <AppMenu />
-        </View>
-        <SeigaihaBand width={SCREEN_W} height={8} color={colors.gold} opacity={0.2} />
+        <ScreenHeader
+          title="演舞"
+          onBack={() => (navigation.canGoBack() ? navigation.goBack() : navigation.navigate('Home'))}
+        />
 
         <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
           {/* 動画の再生(動画がない投稿は模様と再生アイコンだけ) */}
@@ -403,21 +394,9 @@ const styles = StyleSheet.create({
   playerVideo: { width: '100%', aspectRatio: 9 / 16, backgroundColor: colors.indigoRaised },
   // コメントが0件のときと、読み込み中の文
   emptyComment: { ...typography.body, color: colors.textMuted, textAlign: 'center', paddingVertical: spacing.xl },
-  loadingText: { ...typography.caption, color: colors.textMuted, marginTop: spacing.md },
+  loadingText: { ...typography.body, color: colors.textSecondary, marginTop: spacing.md },
 
   // 画面上部のヘッダー。「広場へ戻る」・画面名・メニューを横一列に並べる
-  topBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.md,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.indigoLine,
-  },
-  backBtn: { flexDirection: 'row', alignItems: 'center', width: 120 },
-  backText: { ...typography.caption, color: colors.gold, marginLeft: 2 },
-  topTitle: { ...typography.headingSerif, color: colors.textPrimary },
 
   // スクロール部分の下の余白
   scroll: { paddingBottom: spacing.xl },
@@ -439,7 +418,7 @@ const styles = StyleSheet.create({
   performerInitial: { ...typography.bodyStrong, color: colors.gold, fontSize: 13 },
   performerText: { flex: 1, marginLeft: spacing.md },
   performerName: { ...typography.bodyStrong, color: colors.textPrimary, fontSize: 14 },
-  performerRen: { ...typography.caption, color: colors.gold, marginTop: 2 },
+  performerRen: { ...typography.caption, fontSize: 12, color: colors.gold, marginTop: 2 },
 
   // 説明文と、極め度などの数字の枠
   enbuDesc: {
@@ -482,7 +461,7 @@ const styles = StyleSheet.create({
   },
   tabItem: { flex: 1, paddingVertical: spacing.md, alignItems: 'center' },
   tabItemActive: { borderBottomWidth: 2, borderBottomColor: colors.gold },
-  tabLabel: { ...typography.bodyStrong, color: colors.textMuted },
+  tabLabel: { ...typography.bodyStrong, color: colors.textSecondary },
   tabLabelActive: { color: colors.gold },
 
   // タブの中身の余白
@@ -503,9 +482,9 @@ const styles = StyleSheet.create({
   avatar: { marginRight: spacing.sm },
   avatarText: { ...typography.bodyStrong, color: colors.gold },
   commentName: { ...typography.bodyStrong, color: colors.textPrimary },
-  commentRen: { ...typography.caption, color: colors.textMuted, marginTop: 1 },
+  commentRen: { ...typography.caption, fontSize: 12, color: colors.textSecondary, marginTop: 1 },
   // 師匠(連長)のコメントの肩書き。目立つよう金色にする
-  commentRenLeader: { ...typography.caption, color: colors.gold, marginTop: 1 },
+  commentRenLeader: { ...typography.caption, fontSize: 12, color: colors.gold, marginTop: 1 },
   commentText: { ...typography.body, color: colors.textSecondary },
 
   // 画面下部に固定された、コメント入力欄のエリア

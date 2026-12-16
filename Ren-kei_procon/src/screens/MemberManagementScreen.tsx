@@ -4,12 +4,15 @@
 import React, { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, SafeAreaView, ScrollView, ActivityIndicator, Modal } from 'react-native';
 import { Alert } from '../utils/alert';
-import { ChevronLeft, ChevronRight, Shield, User as UserIcon } from 'lucide-react-native';
-import { useNavigation, useRoute } from '@react-navigation/native';
+import { ChevronRight, Shield, User as UserIcon } from 'lucide-react-native';
+import { RouteProp, useNavigation, useRoute } from '@react-navigation/native';
+import { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import type { RootStackParamList } from '../navigation/AppNavigator';
 import { colors, spacing, radius, typography } from '../theme';
 import { NarutoLoader } from '../components/motifs';
-import AppMenu from '../components/AppMenu';
-import { auth } from '../config/firebaseConfig';
+import ScreenHeader from '../components/ScreenHeader';
+import UserAvatar from '../components/UserAvatar';
+import { useAuth } from '../hooks/useAuth';
 import { subscribeActiveMembers, updateMemberRole, removeMember } from '../repositories/renMembership';
 import { fetchUserProfile } from '../repositories/users';
 import type { RenMember } from '../types/firestore';
@@ -19,6 +22,7 @@ interface Profile {
   name: string;
   nickname?: string;
   danceStyle?: 'male' | 'female' | null;
+  icon?: string;
 }
 
 /** 踊りの種類の表示名 */
@@ -33,11 +37,11 @@ function formatDate(value: any): string {
 
 /** 連の管理者が、メンバーの役割変更(管理者⇔メンバー)と除名を行う画面 */
 export default function MemberManagementScreen() {
-  const navigation = useNavigation<any>();
-  const route = useRoute<any>();
+  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList, 'MemberManagement'>>();
+  const route = useRoute<RouteProp<RootStackParamList, 'MemberManagement'>>();
   // どの連のメンバーを管理するか(前の画面から受け取る)
   const { renId } = route.params;
-  const currentUid = auth.currentUser?.uid;
+  const { uid: currentUid } = useAuth();
 
   // メンバー一覧と、名前などを出すためのプロフィール(uidごと)
   const [members, setMembers] = useState<RenMember[]>([]);
@@ -113,19 +117,11 @@ export default function MemberManagementScreen() {
 
   return (
     <SafeAreaView style={styles.container}>
-      {/* ヘッダー: 戻るボタン・画面名・メニュー */}
-      <View style={styles.header}>
-        <TouchableOpacity
-          onPress={() => (navigation.canGoBack() ? navigation.goBack() : navigation.navigate('Home'))}
-          style={styles.backBtn}
-          hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-        >
-          <ChevronLeft color={colors.gold} size={22} />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>メンバー管理</Text>
-        <View style={{ flex: 1 }} />
-        <AppMenu />
-      </View>
+      {/* ヘッダー(共通): 戻る・画面名・メニュー */}
+      <ScreenHeader
+        title="メンバー管理"
+        onBack={() => (navigation.canGoBack() ? navigation.goBack() : navigation.navigate('Home'))}
+      />
 
       {/* メンバー一覧。読み込み中はくるくる、0人なら案内文を出す */}
       <ScrollView style={styles.list} showsVerticalScrollIndicator={false}>
@@ -134,13 +130,26 @@ export default function MemberManagementScreen() {
         ) : members.length === 0 ? (
           <Text style={styles.emptyText}>メンバーがいません</Text>
         ) : (
-          members.map((member) => {
+          <>
+          {/* 人数(管理者の数も併記) */}
+          <Text style={styles.countText}>
+            メンバー {members.length} 人（うち管理者 {members.filter((m) => m.role === 'admin').length} 人）
+          </Text>
+          {members.map((member) => {
             const profile = profiles[member.uid];
             const isSelf = member.uid === currentUid;
             // メンバー1人分のカード
             return (
               <View key={member.uid} style={styles.card}>
-                {/* 名前と「自分」「管理者」のバッジ */}
+                {/* アイコン・名前と「自分」「管理者」のバッジ、その下に踊りの種類と加入日 */}
+                <View style={styles.cardHead}>
+                <UserAvatar
+                  size={44}
+                  name={profile?.nickname || profile?.name || '・'}
+                  iconUrl={profile?.icon}
+                  charStyle={styles.avatarChar}
+                />
+                <View style={styles.cardHeadBody}>
                 <View style={styles.nameRow}>
                   <Text style={styles.cardName}>{profile?.nickname || profile?.name || '読み込み中…'}</Text>
                   {isSelf ? <Text style={styles.selfBadge}>自分</Text> : null}
@@ -155,6 +164,8 @@ export default function MemberManagementScreen() {
                 <Text style={styles.cardMeta}>
                   {profile?.danceStyle ? DANCE_STYLE_LABEL[profile.danceStyle] : '踊り種別未設定'}　加入日 {formatDate(member.joinedAt)}
                 </Text>
+                </View>
+                </View>
 
                 {/* そのメンバーのプロフィール画面へ移動するリンク */}
                 <TouchableOpacity
@@ -166,7 +177,8 @@ export default function MemberManagementScreen() {
                   <ChevronRight size={14} color={colors.gold} />
                 </TouchableOpacity>
 
-                {/* 役割変更・除名のボタン。自分自身には出さない(自分を降格・除名できないようにする) */}
+                {/* 役割変更・除名のボタン。自分自身には出さない(自分を降格・除名できないようにする)。
+                    除名は取り返しがつかないので、目立たない文字だけのボタンにして右端に置く */}
                 {!isSelf && (
                   <View style={styles.cardActions}>
                     <TouchableOpacity
@@ -187,13 +199,14 @@ export default function MemberManagementScreen() {
                       onPress={() => setConfirmingMember(member)}
                       activeOpacity={0.85}
                     >
-                      <Text style={styles.removeBtnText}>除名</Text>
+                      <Text style={styles.removeBtnText}>除名する</Text>
                     </TouchableOpacity>
                   </View>
                 )}
               </View>
             );
-          })
+          })}
+          </>
         )}
         <View style={{ height: 100 }} />
       </ScrollView>
@@ -226,45 +239,40 @@ const styles = StyleSheet.create({
   // 画面全体の背景(濃い藍色)
   container: { flex: 1, backgroundColor: colors.indigoDeep },
   // 画面上部のヘッダー。下に区切り線を引く
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.lg,
-    borderBottomWidth: 1,
-    borderColor: colors.indigoLine,
-  },
-  backBtn: { marginRight: spacing.sm },
-  headerTitle: { ...typography.titleSerif, color: colors.textPrimary, fontSize: 17 },
 
   // メンバー一覧のスクロール部分と、0人のときの案内文
   list: { flex: 1, padding: spacing.lg },
-  emptyText: { ...typography.caption, color: colors.textMuted, textAlign: 'center', marginTop: spacing.xl },
-  // メンバー1人分のカード。名前・役割バッジの下に役割変更・除名ボタンを並べる
+  emptyText: { ...typography.body, color: colors.textSecondary, textAlign: 'center', marginTop: spacing.xl },
+  // 人数の表示
+  countText: { ...typography.body, color: colors.textSecondary, marginBottom: spacing.md },
+  // メンバー1人分のカード。アイコン・名前・役割バッジの下に役割変更・除名ボタンを並べる
   card: {
     backgroundColor: colors.indigo,
     borderRadius: radius.md,
     padding: spacing.md,
-    marginBottom: spacing.sm,
+    marginBottom: spacing.md,
     borderWidth: 1,
     borderColor: colors.indigoLine,
   },
-  // 名前の行。「自分」は目立たない灰色、「管理者」は金色のバッジにする
+  cardHead: { flexDirection: 'row', alignItems: 'center' },
+  cardHeadBody: { flex: 1, marginLeft: spacing.md },
+  avatarChar: { ...typography.bodyStrong, color: colors.gold, fontSize: 16 },
+  // 名前の行。「自分」は控えめな色、「管理者」は金色のバッジにする
   nameRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap' },
-  cardName: { ...typography.bodyStrong, color: colors.textPrimary },
-  selfBadge: { marginLeft: spacing.sm, fontSize: 10, color: colors.textMuted, backgroundColor: colors.indigoRaised, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4 },
+  cardName: { ...typography.bodyStrong, color: colors.textPrimary, fontSize: 15 },
+  selfBadge: { marginLeft: spacing.sm, fontSize: 11, color: colors.textSecondary, backgroundColor: colors.indigoRaised, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4 },
   adminBadge: { flexDirection: 'row', alignItems: 'center', marginLeft: spacing.sm, backgroundColor: colors.gold, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4 },
-  adminBadgeText: { color: colors.textOnGold, fontSize: 10, fontWeight: '700', marginLeft: 3 },
-  // 踊りの種類・加入日の小さな文字と、プロフィールへのリンク
-  cardMeta: { ...typography.caption, color: colors.textMuted, marginTop: 4 },
-  profileLink: { flexDirection: 'row', alignItems: 'center', marginTop: spacing.sm },
-  profileLinkText: { flex: 1, marginLeft: 6, ...typography.caption, color: colors.gold, fontWeight: '700' },
-  // 役割変更・除名のボタン。カードの下に区切り線を引いて2つ横に並べ、除名は朱色の文字にする
-  cardActions: { flexDirection: 'row', marginTop: spacing.md, borderTopWidth: 1, borderTopColor: colors.indigoLine, paddingTop: spacing.md },
-  roleBtn: { flex: 1, backgroundColor: colors.goldSoft, paddingVertical: 10, borderRadius: radius.sm, alignItems: 'center', marginRight: spacing.sm },
-  roleBtnText: { color: colors.gold, fontWeight: '700', fontSize: 12 },
-  removeBtn: { flex: 1, borderWidth: 1, borderColor: colors.indigoLine, paddingVertical: 10, borderRadius: radius.sm, alignItems: 'center', marginLeft: spacing.sm },
-  removeBtnText: { color: colors.aka, fontWeight: '700', fontSize: 12 },
+  adminBadgeText: { color: colors.textOnGold, fontSize: 11, fontWeight: '700', marginLeft: 3 },
+  // 踊りの種類・加入日の文字と、プロフィールへのリンク
+  cardMeta: { ...typography.caption, fontSize: 12, color: colors.textSecondary, marginTop: 2 },
+  profileLink: { flexDirection: 'row', alignItems: 'center', marginTop: spacing.md },
+  profileLinkText: { flex: 1, marginLeft: 6, ...typography.body, color: colors.gold, fontWeight: '700' },
+  // 役割変更(金の淡い下地)と除名(朱色の文字だけ)のボタン。カードの下に区切り線を引いて横に並べる
+  cardActions: { flexDirection: 'row', alignItems: 'center', marginTop: spacing.md, borderTopWidth: 1, borderTopColor: colors.indigoLine, paddingTop: spacing.md },
+  roleBtn: { flex: 1, backgroundColor: colors.goldSoft, borderWidth: 1, borderColor: colors.gold, paddingVertical: spacing.md, borderRadius: radius.sm, alignItems: 'center', marginRight: spacing.md },
+  roleBtnText: { ...typography.button, color: colors.gold, fontSize: 14 },
+  removeBtn: { paddingVertical: spacing.md, paddingHorizontal: spacing.md, alignItems: 'center' },
+  removeBtnText: { ...typography.button, color: colors.aka, fontSize: 13 },
 
   // 「除名しますか？」の確認ダイアログの背景・カード
   confirmOverlay: { flex: 1, backgroundColor: 'rgba(11,19,43,0.7)', justifyContent: 'center', alignItems: 'center', padding: spacing.xl },

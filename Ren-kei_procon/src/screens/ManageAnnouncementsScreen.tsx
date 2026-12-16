@@ -4,11 +4,13 @@
 import React, { useEffect, useState } from 'react';
 import { View, Text, TextInput, StyleSheet, TouchableOpacity, SafeAreaView, ScrollView, ActivityIndicator } from 'react-native';
 import { Alert } from '../utils/alert';
-import { ChevronLeft, Send } from 'lucide-react-native';
-import { useNavigation, useRoute } from '@react-navigation/native';
+import { Send } from 'lucide-react-native';
+import { RouteProp, useNavigation, useRoute } from '@react-navigation/native';
+import { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import type { RootStackParamList } from '../navigation/AppNavigator';
 import { colors, spacing, radius, typography } from '../theme';
 import { NarutoLoader } from '../components/motifs';
-import AppMenu from '../components/AppMenu';
+import ScreenHeader from '../components/ScreenHeader';
 import { subscribeAnnouncements, createAnnouncement } from '../repositories/renAnnouncements';
 import type { Announcement } from '../types/firestore';
 
@@ -22,8 +24,8 @@ function formatDateTime(value: any): string {
 
 /** 連の管理者が、メンバーへお知らせを配信し、配信履歴を確認する画面 */
 export default function ManageAnnouncementsScreen() {
-  const navigation = useNavigation<any>();
-  const route = useRoute<any>();
+  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList, 'ManageAnnouncements'>>();
+  const route = useRoute<RouteProp<RootStackParamList, 'ManageAnnouncements'>>();
   // どの連のお知らせを管理するか(前の画面から受け取る)
   const { renId } = route.params;
 
@@ -71,19 +73,11 @@ export default function ManageAnnouncementsScreen() {
 
   return (
     <SafeAreaView style={styles.container}>
-      {/* ヘッダー: 戻るボタン・画面名・メニュー */}
-      <View style={styles.header}>
-        <TouchableOpacity
-          onPress={() => (navigation.canGoBack() ? navigation.goBack() : navigation.navigate('Home'))}
-          style={styles.backBtn}
-          hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-        >
-          <ChevronLeft color={colors.gold} size={22} />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>お知らせ管理</Text>
-        <View style={{ flex: 1 }} />
-        <AppMenu />
-      </View>
+      {/* ヘッダー(共通): 戻る・画面名・メニュー */}
+      <ScreenHeader
+        title="お知らせ管理"
+        onBack={() => (navigation.canGoBack() ? navigation.goBack() : navigation.navigate('Home'))}
+      />
 
       <ScrollView style={styles.list} showsVerticalScrollIndicator={false}>
         {/* 配信フォーム: タイトル・本文と「メンバーへ配信する」ボタン */}
@@ -145,16 +139,6 @@ export default function ManageAnnouncementsScreen() {
 const styles = StyleSheet.create({
   // 画面全体の背景と、戻るボタン・画面名を並べるヘッダー
   container: { flex: 1, backgroundColor: colors.indigoDeep },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.lg,
-    borderBottomWidth: 1,
-    borderColor: colors.indigoLine,
-  },
-  backBtn: { marginRight: spacing.sm },
-  headerTitle: { ...typography.titleSerif, color: colors.textPrimary, fontSize: 17 },
 
   // スクロール部分の余白
   list: { flex: 1, padding: spacing.lg },
@@ -196,6 +180,6 @@ const styles = StyleSheet.create({
   itemCard: { backgroundColor: colors.indigo, borderRadius: radius.md, padding: spacing.md, marginBottom: spacing.sm, borderWidth: 1, borderColor: colors.indigoLine },
   // お知らせカードの中のタイトル・配信日時・本文
   itemTitle: { ...typography.bodyStrong, color: colors.textPrimary },
-  itemMeta: { ...typography.caption, color: colors.textMuted, marginTop: 4, fontSize: 10 },
+  itemMeta: { ...typography.caption, color: colors.textMuted, marginTop: 4, fontSize: 12 },
   itemBody: { ...typography.body, color: colors.textSecondary, marginTop: spacing.sm, lineHeight: 18 },
 });

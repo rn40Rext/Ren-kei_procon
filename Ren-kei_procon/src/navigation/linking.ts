@@ -26,6 +26,7 @@ export const linking: LinkingOptions<RootStackParamList> = {
       Group: "group",
       RenSearch: "ren-search",
       Notifications: "notifications",
+      Tutorial: "tutorial",
       Camera: {
         path: "camera",
         // baseBpm は数値。URLでは文字列になるので戻す

@@ -27,12 +27,13 @@ export const colors = {
   gold: '#D4AF37', // 金茶
   goldBright: '#F3E5AB', // 明るい金泥
   goldSoft: 'rgba(212,175,55,0.12)', // 金の淡い下地
+  goldLine: 'rgba(212,175,55,0.45)', // 金のはっきりした枠線(札・数字の囲み)
   kinari: '#F4EBD9', // 生成り：和紙・木札の文字色
 
   // 文字
   textPrimary: '#F4EBD9', // 生成り：本文
   textSecondary: '#A9B4C9', // 藍がかった淡色：補足
-  textMuted: '#6C7794', // さらに沈めた色
+  textMuted: '#8C97B3', // さらに沈めた色。カード面(indigo)の上でも小さな文字が読めるよう、明るさの差 4.5:1 以上にしている(旧 #6C7794 は約 3.2:1)
   textOnGold: '#0B132B', // 金地の上の文字
   textOnAka: '#F4EBD9', // 茜地の上の文字
 

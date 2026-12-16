@@ -41,6 +41,7 @@ import ManagePostsScreen from "../screens/ManagePostsScreen";
 import AdviceComposeScreen from "../screens/AdviceComposeScreen";
 import StyleResultScreen from "../screens/StyleResultScreen";
 import NotificationsScreen from "../screens/NotificationsScreen";
+import TutorialScreen from "../screens/TutorialScreen";
 import GrowthChartScreen from "../screens/GrowthChartScreen";
 
 /** 画面の名前と、その画面に移動するときに渡す値の一覧。navigate() の書き間違いを型チェックで見つけるために使う */
@@ -69,6 +70,8 @@ export type RootStackParamList = {
   RenSearch: undefined;
   // 通知一覧(#44)。仕様書 U-01/R-01 の「通知への導線」の遷移先
   Notifications: undefined;
+  // はじめての阿波踊り(チュートリアル。spec 002。仕様書に無い画面)
+  Tutorial: undefined;
   // U-02 本体。baseBpm はリズム判定の基準テンポ(TBD-04 の暫定: ユーザー選択)
   Camera: {
     danceType: "male" | "female";
@@ -160,6 +163,7 @@ export default function AppNavigator() {
           <Stack.Screen name="AdviceCompose" component={AdviceComposeScreen} />
           <Stack.Screen name="StyleResult" component={StyleResultScreen} />
           <Stack.Screen name="Notifications" component={NotificationsScreen} />
+          <Stack.Screen name="Tutorial" component={TutorialScreen} />
         </>
       ) : (
         <Stack.Screen name="Login" component={LoginScreen} />

@@ -5,10 +5,12 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, TextInput, StyleSheet, TouchableOpacity, SafeAreaView, ScrollView, Modal } from 'react-native';
 import { Alert } from '../utils/alert';
 import { ChevronLeft, Search, Heart, MessageSquare, Award, User as UserIcon, Send } from 'lucide-react-native';
-import { useNavigation, useRoute } from '@react-navigation/native';
+import { RouteProp, useNavigation, useRoute } from '@react-navigation/native';
+import { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import type { RootStackParamList } from '../navigation/AppNavigator';
 import { colors, spacing, radius, typography } from '../theme';
 import { NarutoLoader } from '../components/motifs';
-import AppMenu from '../components/AppMenu';
+import ScreenHeader from '../components/ScreenHeader';
 import RenkeiVideo from '../components/RenkeiVideo';
 import VideoThumbnail from '../components/VideoThumbnail';
 import { formatAiScore } from '../features/analysis/format';
@@ -28,8 +30,8 @@ const SORT_OPTIONS: { key: SortMode; label: string }[] = [
 
 /** 連の管理者が、自分の連のメンバーの投稿を検索・並べ替えし、詳細からアドバイスを送る画面 */
 export default function ManagePostsScreen() {
-  const navigation = useNavigation<any>();
-  const route = useRoute<any>();
+  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList, 'ManagePosts'>>();
+  const route = useRoute<RouteProp<RootStackParamList, 'ManagePosts'>>();
   // どの連の投稿を見るか(前の画面から受け取る)
   const { renId } = route.params;
 
@@ -120,19 +122,11 @@ export default function ManagePostsScreen() {
 
   return (
     <SafeAreaView style={styles.container}>
-      {/* ヘッダー: 戻るボタン・画面名・メニュー */}
-      <View style={styles.header}>
-        <TouchableOpacity
-          onPress={() => (navigation.canGoBack() ? navigation.goBack() : navigation.navigate('Home'))}
-          style={styles.backBtn}
-          hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-        >
-          <ChevronLeft color={colors.gold} size={22} />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>投稿一覧</Text>
-        <View style={{ flex: 1 }} />
-        <AppMenu />
-      </View>
+      {/* ヘッダー(共通): 戻る・画面名・メニュー */}
+      <ScreenHeader
+        title="投稿一覧"
+        onBack={() => (navigation.canGoBack() ? navigation.goBack() : navigation.navigate('Home'))}
+      />
 
       {/* キーワード検索欄と並び順の切り替え */}
       <View style={styles.searchSection}>
@@ -247,16 +241,6 @@ export default function ManagePostsScreen() {
 const styles = StyleSheet.create({
   // 画面全体の背景と、戻るボタン・画面名を並べるヘッダー
   container: { flex: 1, backgroundColor: colors.indigoDeep },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.lg,
-    borderBottomWidth: 1,
-    borderColor: colors.indigoLine,
-  },
-  backBtn: { marginRight: spacing.sm },
-  headerTitle: { ...typography.titleSerif, color: colors.textPrimary, fontSize: 17 },
 
   // キーワード検索欄と並び替えタブをまとめたエリア
   searchSection: { paddingTop: spacing.md, paddingBottom: 4, borderBottomWidth: 1, borderColor: colors.indigoLine },

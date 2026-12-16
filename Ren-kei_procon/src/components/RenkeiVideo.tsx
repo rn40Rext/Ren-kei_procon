@@ -1,6 +1,6 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { StyleProp, ViewStyle } from 'react-native';
-import { useVideoPlayer, VideoView, VideoContentFit } from 'expo-video';
+import { useVideoPlayer, VideoView, VideoContentFit, VideoSource } from 'expo-video';
 
 /**
  * expo-av の <Video> 置き換え。
@@ -16,7 +16,8 @@ export default function RenkeiVideo({
   muted = true,
   nativeControls = false,
 }: {
-  uri: string;
+  /** 動画のURL。アプリに同梱した動画なら require() の戻り値(数値)も渡せる */
+  uri: VideoSource;
   style?: StyleProp<ViewStyle>;
   contentFit?: VideoContentFit;
   autoPlay?: boolean;
@@ -24,12 +25,17 @@ export default function RenkeiVideo({
   muted?: boolean;
   nativeControls?: boolean;
 }) {
-  // 動画プレイヤーを作り、ループ・消音・自動再生の初期設定を行う
+  // 動画プレイヤーを作り、ループ・消音の初期設定を行う
   const player = useVideoPlayer(uri, (p) => {
     p.loop = loop;
     p.muted = muted;
-    if (autoPlay) p.play();
   });
+
+  // 自動再生は、画面に動画が置かれた後で始める。
+  // Web版の expo-video は、プレイヤーを作った直後(まだ <video> が無いとき)に play() しても何も起きないため
+  useEffect(() => {
+    if (autoPlay) player.play();
+  }, [player, autoPlay]);
 
   return (
     <VideoView
@@ -37,6 +43,8 @@ export default function RenkeiVideo({
       style={style}
       contentFit={contentFit}
       nativeControls={nativeControls}
+      // iPhone の Safari で、全画面に切り替わらず画面の中で再生する
+      playsInline
     />
   );
 }

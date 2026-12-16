@@ -4,12 +4,14 @@
 import React, { useEffect, useState } from 'react';
 import { View, Text, TextInput, StyleSheet, TouchableOpacity, SafeAreaView, ScrollView, ActivityIndicator, Modal, Image } from 'react-native';
 import { Alert } from '../utils/alert';
-import { ChevronLeft, Plus, X, Camera, Pencil, Trash2 } from 'lucide-react-native';
-import { useNavigation, useRoute } from '@react-navigation/native';
+import { Plus, X, Camera, Pencil, Trash2 } from 'lucide-react-native';
+import { RouteProp, useNavigation, useRoute } from '@react-navigation/native';
+import { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import type { RootStackParamList } from '../navigation/AppNavigator';
 import * as ImagePicker from 'expo-image-picker';
 import { colors, spacing, radius, typography } from '../theme';
 import { NarutoLoader } from '../components/motifs';
-import AppMenu from '../components/AppMenu';
+import ScreenHeader from '../components/ScreenHeader';
 import { auth } from '../config/firebaseConfig';
 import { subscribeRen, updateRenIcon, updateRenInfo } from '../repositories/renProfile';
 import { subscribeRenActivities, createRenActivity, updateRenActivity, deleteRenActivity } from '../repositories/renActivities';
@@ -50,8 +52,8 @@ function parseDateTime(input: string): Date | null | undefined {
 
 /** 連の管理者が、連の基本情報(名前・紹介・地域・アイコン)と活動スケジュールを編集する画面 */
 export default function ManageActivitiesScreen() {
-  const navigation = useNavigation<any>();
-  const route = useRoute<any>();
+  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList, 'ManageActivities'>>();
+  const route = useRoute<RouteProp<RootStackParamList, 'ManageActivities'>>();
   // どの連を管理するか(前の画面から受け取る)
   const { renId } = route.params;
 
@@ -233,19 +235,11 @@ export default function ManageActivitiesScreen() {
 
   return (
     <SafeAreaView style={styles.container}>
-      {/* ヘッダー: 戻るボタン・画面名・メニュー */}
-      <View style={styles.header}>
-        <TouchableOpacity
-          onPress={() => (navigation.canGoBack() ? navigation.goBack() : navigation.navigate('Home'))}
-          style={styles.backBtn}
-          hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-        >
-          <ChevronLeft color={colors.gold} size={22} />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>活動情報・連の管理</Text>
-        <View style={{ flex: 1 }} />
-        <AppMenu />
-      </View>
+      {/* ヘッダー(共通): 戻る・画面名・メニュー */}
+      <ScreenHeader
+        title="活動情報・連の管理"
+        onBack={() => (navigation.canGoBack() ? navigation.goBack() : navigation.navigate('Home'))}
+      />
 
       <ScrollView style={styles.list} showsVerticalScrollIndicator={false}>
         {/* 連の基本情報の編集フォーム(読み込むまではくるくる) */}
@@ -378,16 +372,6 @@ export default function ManageActivitiesScreen() {
 const styles = StyleSheet.create({
   // 画面全体の背景と、戻るボタン・画面名を並べるヘッダー
   container: { flex: 1, backgroundColor: colors.indigoDeep },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.lg,
-    borderBottomWidth: 1,
-    borderColor: colors.indigoLine,
-  },
-  backBtn: { marginRight: spacing.sm },
-  headerTitle: { ...typography.titleSerif, color: colors.textPrimary, fontSize: 16 },
 
   // スクロール部分の余白と、セクション見出し(金色)・見出しと「追加」ボタンの行
   list: { flex: 1, padding: spacing.lg },

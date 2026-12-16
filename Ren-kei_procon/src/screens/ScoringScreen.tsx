@@ -5,7 +5,7 @@ import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../navigation/AppNavigator';
 import { Footprints, Hand, User } from 'lucide-react-native';
 import ScreenHeader from '../components/ScreenHeader';
-import { KumihimoRule } from '../components/motifs';
+import { categoryIcon } from '../components/awaIcons';
 import { colors, spacing, radius, typography, lexicon } from '../theme';
 
 /** 踊りの型(男踊り/女踊り)と、重点的に採点する部位(足/手/全体) */
@@ -48,6 +48,11 @@ export default function AnalysisScreen() {
       {/* ヘッダー(共通): 画面名と注釈・メニュー */}
       <ScreenHeader title="自主稽古・演舞解析" note={`踊りを撮って、${lexicon.aiAdvice}を受ける`} garland />
 
+      {/* 踊り方が分からない人向けに、チュートリアルへの案内を出す */}
+      <TouchableOpacity style={styles.tutorialLink} onPress={() => navigation.navigate('Tutorial')} activeOpacity={0.85}>
+        <Text style={styles.tutorialLinkText}>はじめての方は　踊り方をお手本で見る ›</Text>
+      </TouchableOpacity>
+
       {/* チャレンジへの挑戦として採点するときは、どのお題かを出しておく */}
       {challengeId ? (
         <View style={styles.challengeBanner}>
@@ -57,57 +62,82 @@ export default function AnalysisScreen() {
         </View>
       ) : null}
 
+      {/* 進み具合: ①踊りの型 → ②見てほしい所 → ③撮影。選び終わった段は金色になる */}
+      <View style={styles.stepper}>
+        {[
+          { n: 1, label: '踊りの型', done: danceType !== null },
+          { n: 2, label: '見てほしい所', done: scorePart !== null },
+          { n: 3, label: '撮影', done: false },
+        ].map((st, i) => (
+          <React.Fragment key={st.n}>
+            {i > 0 ? <View style={[styles.stepLine, st.done || (i === 2 && ready) ? styles.stepLineOn : null]} /> : null}
+            <View style={styles.stepItem}>
+              <View style={[styles.stepNum, st.done && styles.stepNumDone, i === 2 && ready && styles.stepNumNext]}>
+                <Text style={[styles.stepNumText, (st.done || (i === 2 && ready)) && styles.stepNumTextOn]}>{st.n}</Text>
+              </View>
+              <Text style={[styles.stepLabel, st.done && styles.stepLabelDone]}>{st.label}</Text>
+            </View>
+          </React.Fragment>
+        ))}
+      </View>
+
       <ScrollView style={styles.container} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        {/* 踊りの種類 */}
+        {/* ① 踊りの型: 男踊り・女踊りを大きな札で横に並べる */}
         <View style={styles.sectionHead}>
-          <KumihimoRule width={20} />
-          <Text style={styles.sectionTitleInline}>踊りの型</Text>
+          <Text style={styles.sectionNum}>一</Text>
+          <Text style={styles.sectionTitle}>踊りの型を選ぶ</Text>
         </View>
-        {DANCE_OPTIONS.map((d) => {
-          const active = danceType === d.key;
-          return (
-            // 踊りの型の選択肢1つ分。選ぶと金色の枠になり、右端の丸が塗られる
-            <TouchableOpacity
-              key={d.key}
-              onPress={() => setDanceType(d.key)}
-              style={[styles.optionCard, active && styles.optionCardActive]}
-              activeOpacity={0.85}
-            >
-              <View style={{ flex: 1 }}>
-                <Text style={[styles.optionLabel, active && styles.optionLabelActive]}>{d.label}</Text>
-                <Text style={styles.optionNote}>{d.note}</Text>
-              </View>
-              <View style={[styles.radio, active && styles.radioOn]} />
-            </TouchableOpacity>
-          );
-        })}
+        <View style={styles.danceRow}>
+          {DANCE_OPTIONS.map((d) => {
+            const active = danceType === d.key;
+            const DanceIcon = categoryIcon(d.key === 'male' ? '男踊り' : '女踊り');
+            return (
+              <TouchableOpacity
+                key={d.key}
+                onPress={() => setDanceType(d.key)}
+                style={[styles.danceTile, active && styles.tileActive]}
+                activeOpacity={0.85}
+                accessibilityRole="radio"
+                accessibilityState={{ selected: active }}
+              >
+                {active ? <View style={styles.checkMark}><Text style={styles.checkMarkText}>✓</Text></View> : null}
+                <DanceIcon size={44} color={active ? colors.gold : colors.textSecondary} />
+                <Text style={[styles.danceLabel, active && styles.labelActive]}>{d.label}</Text>
+                <Text style={styles.tileNote}>{d.note}</Text>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
 
-        {/* 見てほしい部分 */}
+        {/* ② 見てほしい所: 足・手・全体を3つの札で横に並べる */}
         <View style={styles.sectionHead}>
-          <KumihimoRule width={20} />
-          <Text style={styles.sectionTitleInline}>重点的に見てほしい所</Text>
+          <Text style={styles.sectionNum}>二</Text>
+          <Text style={styles.sectionTitle}>重点的に見てほしい所</Text>
         </View>
-        {PART_OPTIONS.map(({ key, label, note, Icon }) => {
-          const active = scorePart === key;
-          return (
-            // 重点部位の選択肢1つ分(アイコン・名前・何を見るか)
-            <TouchableOpacity
-              key={key}
-              onPress={() => setScorePart(key)}
-              style={[styles.optionCard, active && styles.optionCardActive]}
-              activeOpacity={0.85}
-            >
-              <Icon size={19} color={active ? colors.gold : colors.textSecondary} />
-              <View style={{ flex: 1, marginLeft: spacing.md }}>
-                <Text style={[styles.optionLabel, active && styles.optionLabelActive]}>{label}</Text>
-                <Text style={styles.optionNote}>{note}</Text>
-              </View>
-              <View style={[styles.radio, active && styles.radioOn]} />
-            </TouchableOpacity>
-          );
-        })}
+        <View style={styles.partRow}>
+          {PART_OPTIONS.map(({ key, label, note, Icon }) => {
+            const active = scorePart === key;
+            return (
+              <TouchableOpacity
+                key={key}
+                onPress={() => setScorePart(key)}
+                style={[styles.partTile, active && styles.tileActive]}
+                activeOpacity={0.85}
+                accessibilityRole="radio"
+                accessibilityState={{ selected: active }}
+              >
+                {active ? <View style={styles.checkMark}><Text style={styles.checkMarkText}>✓</Text></View> : null}
+                <Icon size={28} color={active ? colors.gold : colors.textSecondary} />
+                <Text style={[styles.partLabel, active && styles.labelActive]}>{label}</Text>
+                <Text style={styles.partNote}>{note}</Text>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
+      </ScrollView>
 
-        {/* 次へ進むボタン。型と重点を両方選ぶまで押せない。選んだ値を撮影画面に渡す */}
+      {/* ③ 画面下に固定した撮影ボタン。型と重点を両方選ぶまで押せない。選んだ値を撮影画面に渡す */}
+      <View style={styles.bottomBar}>
         <TouchableOpacity
           disabled={!ready}
           style={[styles.nextButton, !ready && styles.nextButtonDisabled]}
@@ -115,12 +145,13 @@ export default function AnalysisScreen() {
             if (danceType === null || scorePart === null) return;
             navigation.navigate('Camera', { danceType, scorePart, challengeId, challengeTitle });
           }}
+          activeOpacity={0.85}
         >
           <Text style={[styles.nextButtonText, !ready && styles.nextButtonTextDisabled]}>
-            {ready ? '演舞を撮影する' : '型と重点を選んでください'}
+            {ready ? '演舞を撮影する' : danceType === null ? '① 踊りの型を選んでください' : '② 見てほしい所を選んでください'}
           </Text>
         </TouchableOpacity>
-      </ScrollView>
+      </View>
     </SafeAreaView>
   );
 }
@@ -129,6 +160,15 @@ const styles = StyleSheet.create({
   // 画面全体の背景と、アイコン・画面名・説明を並べるヘッダー
   container: { flex: 1, backgroundColor: colors.indigoDeep },
   // チャレンジに挑戦中であることを示す帯(朱色の枠)
+  // チュートリアルへの案内の帯(薄い金色の背景。リクエスト画面の「連を探す」帯と同じ見た目)
+  tutorialLink: {
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.sm,
+    backgroundColor: colors.goldSoft,
+    borderBottomWidth: 1,
+    borderColor: colors.indigoLine,
+  },
+  tutorialLinkText: { ...typography.body, color: colors.gold, fontWeight: '700', textAlign: 'center' },
   challengeBanner: {
     marginHorizontal: spacing.lg,
     marginTop: spacing.md,
@@ -140,44 +180,81 @@ const styles = StyleSheet.create({
   },
   challengeBannerLabel: { ...typography.sectionLabel, color: colors.aka },
   challengeBannerTitle: { ...typography.bodyStrong, color: colors.textPrimary, marginTop: 4 },
-  challengeBannerNote: { ...typography.caption, color: colors.textMuted, marginTop: 4 },
+  challengeBannerNote: { ...typography.caption, fontSize: 12, color: colors.textSecondary, marginTop: 4 },
 
-  // スクロール部分の余白と、セクション見出し(組紐の飾り + 金色の文字)
-  content: { padding: spacing.lg, paddingBottom: spacing.xxl },
-
-  sectionTitle: { ...typography.sectionLabel, color: colors.gold, marginTop: spacing.xl, marginBottom: spacing.md },
-  sectionHead: { marginTop: spacing.xl, marginBottom: spacing.md },
-  sectionTitleInline: { ...typography.sectionLabel, color: colors.gold, marginTop: spacing.sm },
-
-  // 選択肢1つ分のカード(踊りの型・重点部位どちらにも使う)。右端に丸いラジオボタンを置く
-  optionCard: {
+  // 進み具合(①〜③の丸と線)
+  stepper: {
     flexDirection: 'row',
+    alignItems: 'flex-start',
+    justifyContent: 'center',
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.lg,
+    paddingBottom: spacing.sm,
+  },
+  stepItem: { alignItems: 'center', width: 84 },
+  stepNum: { width: 30, height: 30, borderRadius: 15, borderWidth: 2, borderColor: colors.textMuted, alignItems: 'center', justifyContent: 'center' },
+  stepNumDone: { backgroundColor: colors.gold, borderColor: colors.gold },
+  stepNumNext: { backgroundColor: colors.aka, borderColor: colors.aka },
+  stepNumText: { ...typography.bodyStrong, color: colors.textMuted },
+  stepNumTextOn: { color: colors.indigoDeep },
+  stepLabel: { ...typography.caption, fontSize: 12, color: colors.textSecondary, marginTop: 4 },
+  stepLabelDone: { color: colors.gold, fontWeight: '700' },
+  stepLine: { height: 2, flex: 1, maxWidth: 48, backgroundColor: colors.indigoRaised, marginTop: 14 },
+  stepLineOn: { backgroundColor: colors.gold },
+
+  // スクロール部分の余白と、セクション見出し(漢数字の札 + 明朝の見出し)
+  content: { padding: spacing.lg, paddingBottom: spacing.xl },
+  sectionHead: { flexDirection: 'row', alignItems: 'center', marginTop: spacing.lg, marginBottom: spacing.md },
+  sectionNum: {
+    ...typography.headingSerif,
+    color: colors.textOnAka,
+    backgroundColor: colors.aka,
+    width: 28,
+    height: 28,
+    lineHeight: 28,
+    textAlign: 'center',
+    borderRadius: radius.sm,
+    overflow: 'hidden',
+    marginRight: spacing.sm,
+  },
+  sectionTitle: { ...typography.titleSerif, fontSize: 18, color: colors.textPrimary },
+
+  // 選択の札(踊りの型は2枚、見てほしい所は3枚を横に並べる)。選ぶと金の枠と右上の✓
+  danceRow: { flexDirection: 'row', gap: spacing.md },
+  danceTile: {
+    flex: 1,
     alignItems: 'center',
-    padding: spacing.md,
-    marginBottom: spacing.sm,
+    paddingVertical: spacing.xl,
+    paddingHorizontal: spacing.md,
     borderRadius: radius.md,
-    borderWidth: 1,
+    borderWidth: 2,
     borderColor: colors.indigoLine,
     backgroundColor: colors.indigo,
   },
-  // 選択中のカードは金色の枠・背景にする
-  optionCardActive: { borderColor: colors.gold, backgroundColor: colors.goldSoft },
-  // 選択肢の名前(選択中は金色)・説明と、丸いラジオボタン
-  optionLabel: { ...typography.bodyStrong, color: colors.textPrimary },
-  optionLabelActive: { color: colors.gold },
-  optionNote: { ...typography.caption, color: colors.textMuted, marginTop: 2 },
-  radio: { width: 18, height: 18, borderRadius: radius.pill, borderWidth: 2, borderColor: colors.textMuted },
-  radioOn: { borderColor: colors.gold, backgroundColor: colors.gold },
-
-  // 「演舞を撮影する」ボタン。両方選ぶまでは灰色にして押せないようにする
-  nextButton: {
-    backgroundColor: colors.gold,
-    padding: spacing.lg,
-    borderRadius: radius.sm,
+  partRow: { flexDirection: 'row', gap: spacing.sm },
+  partTile: {
+    flex: 1,
     alignItems: 'center',
-    marginTop: spacing.xl,
+    paddingVertical: spacing.lg,
+    paddingHorizontal: spacing.sm,
+    borderRadius: radius.md,
+    borderWidth: 2,
+    borderColor: colors.indigoLine,
+    backgroundColor: colors.indigo,
   },
+  tileActive: { borderColor: colors.gold, backgroundColor: colors.goldSoft },
+  danceLabel: { ...typography.titleSerif, color: colors.textPrimary, marginTop: spacing.sm },
+  partLabel: { ...typography.headingSerif, color: colors.textPrimary, marginTop: spacing.sm },
+  labelActive: { color: colors.gold },
+  tileNote: { ...typography.caption, fontSize: 12, color: colors.textSecondary, marginTop: 4, textAlign: 'center' },
+  partNote: { ...typography.caption, color: colors.textSecondary, marginTop: 4, textAlign: 'center' },
+  checkMark: { position: 'absolute', top: 6, right: 6, width: 22, height: 22, borderRadius: 11, backgroundColor: colors.gold, alignItems: 'center', justifyContent: 'center' },
+  checkMarkText: { color: colors.indigoDeep, fontSize: 13, fontWeight: '700' },
+
+  // 画面下に固定した「演舞を撮影する」ボタン(茜色)。両方選ぶまでは沈んだ色で押せない
+  bottomBar: { padding: spacing.lg, borderTopWidth: 1, borderTopColor: colors.indigoLine, backgroundColor: colors.indigoDeep },
+  nextButton: { backgroundColor: colors.aka, paddingVertical: spacing.lg, borderRadius: radius.md, alignItems: 'center' },
   nextButtonDisabled: { backgroundColor: colors.indigoRaised },
-  nextButtonText: { ...typography.button, color: colors.textOnGold, fontSize: 14 },
-  nextButtonTextDisabled: { color: colors.textMuted },
+  nextButtonText: { ...typography.button, color: colors.textOnAka, fontSize: 16 },
+  nextButtonTextDisabled: { color: colors.textSecondary, fontSize: 14 },
 });

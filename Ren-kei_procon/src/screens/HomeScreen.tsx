@@ -1,4 +1,5 @@
-import React, { useRef, useState, useMemo, useEffect } from 'react';
+import React, { useRef, useState, useMemo, useEffect, useCallback } from 'react';
+import { useFocusEffect } from '@react-navigation/native';
 import {
   View,
   Text,
@@ -60,6 +61,8 @@ import {
 } from '../repositories/challenges';
 import type { ChallengeDoc } from '../types/firestore';
 import { formatAiScore } from '../features/analysis/format';
+import { dismissTutorialCard, loadTutorialProgress } from '../features/tutorial/progress';
+import { TUTORIAL_STEPS } from '../features/tutorial/steps';
 
 /* ------------------------------------------------------------------ */
 /* 華やか演出：再生ボタンの波紋 / 動く火の粉 / 押下演出 */
@@ -290,7 +293,7 @@ const FEED_TAGS: string[] = ['すべて', ...POST_TAG_OPTIONS];
 export default function HomeScreen({ navigation, route }: Props) {
   // 画面幅に合わせてヒーロー画像の高さを調整。
   // スマホの縦横比が変わってもレイアウトが崩れにくいようにする。
-  const { width: SCREEN_W } = useWindowDimensions();
+  const { width: SCREEN_W, height: SCREEN_H } = useWindowDimensions();
   const HERO_H = Math.min(Math.round(SCREEN_W * 0.64), 320);
   // フィードタグ／検索欄の状態（絞り込みは「みんなの演舞と門下生の声」側に統一）
   const [feedTag, setFeedTag] = useState(FEED_TAGS[0]);
@@ -380,6 +383,28 @@ export default function HomeScreen({ navigation, route }: Props) {
   }, []);
 
   const uid = auth.currentUser?.uid;
+
+  // 「はじめての方へ」カードを出すか。チュートリアルを見終わる・× で閉じるまで出す(端末に保存)。
+  // チュートリアルから戻ってきたときに消えるよう、画面が表示されるたびに読み直す
+  const [showTutorialCard, setShowTutorialCard] = useState(false);
+  // × を押したら、押す前に始まった読み込みの結果でカードが出直さないようにする
+  const tutorialDismissedRef = useRef(false);
+  useFocusEffect(
+    useCallback(() => {
+      let active = true;
+      loadTutorialProgress().then((p) => {
+        if (active && !tutorialDismissedRef.current) setShowTutorialCard(!p.completed && !p.dismissed);
+      });
+      return () => {
+        active = false;
+      };
+    }, []),
+  );
+  const closeTutorialCard = () => {
+    tutorialDismissedRef.current = true;
+    setShowTutorialCard(false);
+    dismissTutorialCard();
+  };
 
   // 未読通知の数をリアルタイム購読する(ヘッダーのベルに数字を出す)
   const [unreadCount, setUnreadCount] = useState(0);
@@ -642,6 +667,24 @@ export default function HomeScreen({ navigation, route }: Props) {
           useNativeDriver: true,
         })}
       >
+        {/* はじめての方へ: チュートリアルへの入口(見終わる・× で閉じるまで表示) */}
+        {showTutorialCard ? (
+          <View style={styles.tutorialCard}>
+            <View style={styles.tutorialHead}>
+              <IconUchiwa size={22} color={colors.gold} />
+              <Text style={styles.tutorialTitle}>　はじめての方へ</Text>
+              <View style={{ flex: 1 }} />
+              <TouchableOpacity onPress={closeTutorialCard} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }} accessibilityLabel="閉じる">
+                <X size={18} color={colors.textSecondary} />
+              </TouchableOpacity>
+            </View>
+            <Text style={styles.tutorialText}>阿波踊りの基本を、お手本動画で{TUTORIAL_STEPS.length}ステップで覚えよう</Text>
+            <TouchableOpacity style={styles.tutorialBtn} onPress={() => navigation.navigate('Tutorial')} activeOpacity={0.85}>
+              <Text style={styles.tutorialBtnText}>チュートリアルを見る</Text>
+            </TouchableOpacity>
+          </View>
+        ) : null}
+
         {/* 自分が投稿した演舞(最新の1件を動画で大きく見せる) */}
         {hero ? (
           <View style={styles.hero}>
@@ -674,14 +717,15 @@ export default function HomeScreen({ navigation, route }: Props) {
                   { label: '門下生の声', value: `${hero.comments}` },
                 ]}
               />
-              {/* 「手本と並べて撮り直す」ボタン(自主稽古の画面へ) */}
+              {/* 「もう一度AI採点で稽古する」ボタン(自主稽古の画面へ)。
+                  以前の表記「手本と並べて撮り直す」は、手本と並べる機能が無いのに誤解を招くため変更 */}
               <TouchableOpacity
                 style={styles.syncBtn}
                 onPress={() => navigation.navigate('Scoring')}
                 activeOpacity={0.85}
               >
-                <IconGeta size={15} color={colors.textPrimary} />
-                <Text style={styles.syncBtnText}>　手本と並べて撮り直す</Text>
+                <IconGeta size={16} color={colors.gold} />
+                <Text style={styles.syncBtnText}>　もう一度AI採点で稽古する</Text>
               </TouchableOpacity>
 
               {/* ヒーロー以外の自分の投稿を横スクロールで並べる */}
@@ -792,7 +836,7 @@ export default function HomeScreen({ navigation, route }: Props) {
                     </Text>
                   </View>
                   <View style={styles.playSmallBtn}>
-                    <IconMakimono size={12} color={colors.gold} />
+                    <IconMakimono size={14} color={colors.gold} />
                     <Text style={styles.playSmallText}>コツを見る・挑戦する</Text>
                   </View>
                 </View>
@@ -801,20 +845,13 @@ export default function HomeScreen({ navigation, route }: Props) {
           })}
         </ScrollView>
 
-        {/* チャレンジとフィードの間の区切り(提灯と飾り罫) */}
+        {/* チャレンジとフィードの間の区切り(提灯)。飾りが重なりすぎないよう、飾り罫と星の線は外した */}
         <View style={styles.dividerWrap}>
           <ChochinGarland width={SCREEN_W} count={5} height={40} sag={10} />
-          <AwaDivider width={SCREEN_W} style={{ marginTop: spacing.sm }} />
         </View>
 
         {/* 交流フィード（旧コミュニティを統合）— 青海波を敷く */}
         <SeigaihaBand width={SCREEN_W} height={16} color={colors.gold} opacity={0.28} style={styles.feedWave} />
-        {/* 舞台の幕のような飾り線 */}
-        <View style={styles.feedStageTop} pointerEvents="none">
-          <Text style={styles.stageSparkLeft}>✦</Text>
-          <View style={styles.stageRule} />
-          <Text style={styles.stageSparkRight}>✦</Text>
-        </View>
         {/* フィードの見出し */}
         <View style={styles.feedHead}>
           <View style={styles.feedCategoryRow}>
@@ -879,7 +916,7 @@ export default function HomeScreen({ navigation, route }: Props) {
                   <View style={styles.feedBody}>
                     <Text style={styles.feedCardTitle} numberOfLines={2}>{p.title}</Text>
                     <View style={styles.feedAuthorRow}>
-                      <UserAvatar size={18} name={p.authorName} iconUrl={userIcons[p.userId]} charStyle={styles.feedAvatarChar} />
+                      <UserAvatar size={20} name={p.authorName} iconUrl={userIcons[p.userId]} charStyle={styles.feedAvatarChar} />
                       <Text style={styles.feedMeta} numberOfLines={1}>
                         {p.authorName}{p.userId && p.userId === uid ? '（あなた）' : ''}
                       </Text>
@@ -891,11 +928,12 @@ export default function HomeScreen({ navigation, route }: Props) {
                     <View style={styles.feedStats}>
                       <TouchableOpacity
                         style={styles.feedClapBtn}
+                        accessibilityLabel={`拍手を送る（${p.likeCount}）`}
                         onPress={() => onFeedClap(p.id)}
                         disabled={clapBusyId === p.id}
                         hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                       >
-                        <IconNaruko size={13} color={likedMap[p.id] ? colors.aka : colors.gold} />
+                        <IconNaruko size={16} color={likedMap[p.id] ? colors.aka : colors.gold} />
                         <Text style={[styles.feedStatText, likedMap[p.id] && styles.feedStatTextActive]}>{p.likeCount}</Text>
                         {clapBurstId === p.id ? (
                           <View style={styles.clapBurst} pointerEvents="none">
@@ -906,7 +944,7 @@ export default function HomeScreen({ navigation, route }: Props) {
                         ) : null}
                       </TouchableOpacity>
                       <View style={{ marginLeft: spacing.md, flexDirection: 'row', alignItems: 'center' }}>
-                        <IconMakimono size={13} color={colors.textMuted} />
+                        <IconMakimono size={16} color={colors.textSecondary} />
                         <Text style={styles.feedStatText}>{p.commentCount}</Text>
                       </View>
                     </View>
@@ -936,6 +974,8 @@ export default function HomeScreen({ navigation, route }: Props) {
                 <X size={20} color={colors.gold} />
               </TouchableOpacity>
             </View>
+            {/* 小さな画面やキーボード表示中でも送信ボタンまで届くよう、見出しより下はスクロールできる */}
+            <ScrollView style={{ maxHeight: Math.round(SCREEN_H * 0.75) }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
             {/* 動画を選んでいればその動画(タップで選び直す)、なければ「今すぐ撮る」「ライブラリから選ぶ」 */}
             {videoUri ? (
               <TouchableOpacity
@@ -982,7 +1022,7 @@ export default function HomeScreen({ navigation, route }: Props) {
               初めての演舞でも大丈夫。その場で撮ってすぐ投稿できます。
             </Text>
             {/* 題名(必須)・概要・タグの入力 */}
-            <Text style={styles.modalLabel}>演舞の題</Text>
+            <Text style={styles.modalLabel}>演舞の題（必須）</Text>
             <TextInput
               style={styles.modalInput}
               value={draftTitle}
@@ -1023,11 +1063,13 @@ export default function HomeScreen({ navigation, route }: Props) {
               {submitting ? (
                 <ActivityIndicator color={colors.textOnGold} />
               ) : (
+                // 押せないときは、何が足りないかをボタンの文字で伝える
                 <Text style={styles.modalSubmitText}>
-                  {videoUri ? '広場へ披露する' : '動画を選んでください'}
+                  {!videoUri ? '動画を選んでください' : !draftTitle.trim() ? '演舞の題を入れてください' : '広場へ披露する'}
                 </Text>
               )}
             </TouchableOpacity>
+            </ScrollView>
           </View>
         </KeyboardAvoidingView>
       </Modal >
@@ -1107,30 +1149,6 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(255,239,170,0.10)',
   },
   // チャレンジカードの写真下端に添える飾り(点と線)
-  // フィード見出しの上の飾り線(左右に星)
-  feedStageTop: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: spacing.lg,
-    marginTop: spacing.sm,
-    marginBottom: spacing.xs,
-  },
-  stageRule: {
-    flex: 1,
-    height: 1,
-    backgroundColor: colors.gold,
-    opacity: 0.35,
-  },
-  stageSparkLeft: {
-    color: colors.goldBright,
-    fontSize: 11,
-    marginRight: spacing.sm,
-  },
-  stageSparkRight: {
-    color: colors.goldBright,
-    fontSize: 11,
-    marginLeft: spacing.sm,
-  },
   // 拍手したときに弾ける金色の星(3つを少しずつずらして飛ばす)
   clapBurst: {
     position: 'absolute',
@@ -1195,7 +1213,7 @@ const styles = StyleSheet.create({
     height: 46,
   },
   postBarText: { ...typography.button, color: colors.textOnGold, fontSize: 14 },
-  logoSub: { ...typography.caption, color: colors.textMuted, fontSize: 9, marginTop: 3 },
+  logoSub: { ...typography.caption, color: colors.textMuted, fontSize: 10, marginTop: 3 },
 
   // 「阿波おどり本番まで あと◯日」のチップ
   countdownChip: {
@@ -1212,6 +1230,21 @@ const styles = StyleSheet.create({
 
   // スクロール部分の下の余白と、区切りの上下の余白
   scrollContent: { paddingBottom: spacing.xl },
+  // 「はじめての方へ」カード(金の枠・淡い金の下地)
+  tutorialCard: {
+    margin: spacing.lg,
+    marginBottom: 0,
+    padding: spacing.lg,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.gold,
+    backgroundColor: colors.goldSoft,
+  },
+  tutorialHead: { flexDirection: 'row', alignItems: 'center' },
+  tutorialTitle: { ...typography.headingSerif, color: colors.textPrimary },
+  tutorialText: { ...typography.body, fontSize: 14, color: colors.textPrimary, marginTop: spacing.sm },
+  tutorialBtn: { marginTop: spacing.md, backgroundColor: colors.gold, borderRadius: radius.sm, paddingVertical: spacing.md, alignItems: 'center' },
+  tutorialBtnText: { ...typography.button, fontSize: 14, color: colors.textOnGold },
   divider: { marginTop: spacing.xxl, marginBottom: spacing.xs },
   dividerWrap: { marginTop: spacing.xxl, marginBottom: spacing.xs },
   sectionAfterDivider: { marginTop: spacing.md },
@@ -1252,19 +1285,19 @@ const styles = StyleSheet.create({
   heroBody: { paddingHorizontal: spacing.lg, paddingTop: spacing.lg, paddingBottom: spacing.lg },
   heroDesc: { ...typography.body, color: colors.textSecondary },
   heroMetrics: { marginTop: spacing.md },
-  // 「手本と並べて撮り直す」ボタン(枠線)
+  // 「もう一度AI採点で稽古する」ボタン(金の枠線)
   syncBtn: {
     height: 44,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
-    borderColor: colors.indigoLine,
-    backgroundColor: colors.indigo,
+    borderColor: colors.gold,
+    backgroundColor: colors.goldSoft,
     borderRadius: radius.sm,
     marginTop: spacing.lg,
   },
-  syncBtnText: { ...typography.button, color: colors.textPrimary, fontWeight: '400' },
+  syncBtnText: { ...typography.button, color: colors.gold, fontSize: 14 },
 
   // 「ほかのあなたの投稿」の見出しと、横に並べる小さなカード(サムネイル・題名・情報)
   otherMineLabel: { ...typography.sectionLabel, color: colors.gold, marginTop: spacing.xl, marginBottom: spacing.sm },
@@ -1273,7 +1306,7 @@ const styles = StyleSheet.create({
   otherMineThumb: { width: '100%', height: 78, backgroundColor: colors.indigoRaised, borderRadius: radius.sm, overflow: 'hidden' },
   otherMineThumbVideo: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 },
   otherMineTitle: { ...typography.caption, color: colors.textPrimary, fontWeight: '700', marginTop: spacing.sm },
-  otherMineMeta: { ...typography.caption, color: colors.textMuted, fontSize: 10, marginTop: 2 },
+  otherMineMeta: { ...typography.caption, color: colors.textMuted, fontSize: 12, marginTop: 2 },
 
   // まだ投稿がないときのカード(中央に案内文と金色のボタン)
   emptyHero: {
@@ -1313,7 +1346,7 @@ const styles = StyleSheet.create({
   masterThumb: { width: '100%', height: 128, justifyContent: 'flex-start' },
   masterThumbScrim: { padding: spacing.sm },
   // お題が1件も無いときの案内文
-  noChallengeText: { ...typography.caption, color: colors.textMuted, paddingHorizontal: spacing.lg, marginBottom: spacing.sm },
+  noChallengeText: { ...typography.body, color: colors.textSecondary, paddingHorizontal: spacing.lg, marginBottom: spacing.sm },
   // 実データのお題は写真が無いので、無地の枠の中央に踊りの種類のアイコンを置く
   masterThumbPlain: { backgroundColor: colors.indigoRaised, overflow: 'hidden' },
   // お手本動画のサムネイル(VideoThumbnail)を枠いっぱいに重ねる
@@ -1331,7 +1364,7 @@ const styles = StyleSheet.create({
     paddingVertical: 3,
     borderRadius: radius.sm,
   },
-  catChipText: { ...typography.caption, color: colors.goldBright, fontSize: 9, fontWeight: '700', marginLeft: 4 },
+  catChipText: { ...typography.caption, color: colors.goldBright, fontSize: 10, fontWeight: '700', marginLeft: 4 },
   chChipRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   chBadge: {
     alignSelf: 'flex-start',
@@ -1340,11 +1373,11 @@ const styles = StyleSheet.create({
     paddingVertical: 3,
     borderRadius: radius.sm,
   },
-  chBadgeText: { ...typography.caption, color: colors.textOnAka, fontSize: 9, fontWeight: '700', letterSpacing: 1 },
+  chBadgeText: { ...typography.caption, color: colors.textOnAka, fontSize: 10, fontWeight: '700', letterSpacing: 1 },
   // 出題者の行(頭文字の紋・名前と役職)
   chPoster: { flexDirection: 'row', alignItems: 'center', marginTop: spacing.sm, minHeight: 22 },
   chPosterInitial: { ...typography.caption, color: colors.gold, fontSize: 8, fontWeight: '700' },
-  chPosterText: { ...typography.caption, color: colors.textMuted, flex: 1 },
+  chPosterText: { ...typography.caption, fontSize: 12, color: colors.textSecondary, flex: 1 },
   // カード下側の題名など
   masterBody: { padding: spacing.md },
   masterName: { ...typography.bodyStrong, color: colors.textPrimary, minHeight: 36 },
@@ -1357,11 +1390,11 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginTop: spacing.md,
     borderWidth: 1,
-    borderColor: colors.indigoLine,
-    paddingVertical: 6,
+    borderColor: colors.gold,
+    paddingVertical: spacing.sm,
     borderRadius: radius.sm,
   },
-  playSmallText: { ...typography.caption, color: colors.gold, marginLeft: 6 },
+  playSmallText: { ...typography.button, color: colors.gold, marginLeft: 6 },
 
   /* --- 交流フィード --- */
   // フィードの見出し(「連の広場」と題)
@@ -1389,7 +1422,7 @@ const styles = StyleSheet.create({
 
   // フィードの一覧と、0件のときの案内文
   feedList: { paddingHorizontal: spacing.lg },
-  emptyText: { ...typography.caption, color: colors.textMuted, textAlign: 'center', paddingVertical: spacing.xl },
+  emptyText: { ...typography.body, color: colors.textSecondary, textAlign: 'center', paddingVertical: spacing.xl },
   // フィード1件分のカード(左にサムネイル、右に情報)
   feedCard: {
     flexDirection: 'row',
@@ -1422,16 +1455,16 @@ const styles = StyleSheet.create({
     borderRadius: radius.sm,
     margin: 4,
   },
-  feedKimeText: { ...typography.caption, color: colors.goldBright, fontSize: 9, fontWeight: '700' },
+  feedKimeText: { ...typography.caption, color: colors.goldBright, fontSize: 10, fontWeight: '700' },
   // カード右側: 題名・投稿者の行・タグ・拍手とコメントの数(拍手済みは朱色)
   feedBody: { flex: 1, marginLeft: spacing.md },
   feedCardTitle: { ...typography.bodyStrong, color: colors.textPrimary },
   feedAuthorRow: { flexDirection: 'row', alignItems: 'center', marginTop: 4 },
   feedAvatarChar: { ...typography.caption, color: colors.gold, fontSize: 9, fontWeight: '700' },
-  feedMeta: { ...typography.caption, color: colors.textMuted, flex: 1 },
-  feedTags: { ...typography.caption, color: colors.gold, marginTop: 3 },
-  feedStats: { flexDirection: 'row', alignItems: 'center', marginTop: 6 },
-  feedStatText: { ...typography.caption, color: colors.textSecondary, marginLeft: 4 },
+  feedMeta: { ...typography.caption, fontSize: 12, color: colors.textSecondary, flex: 1, marginLeft: 6 },
+  feedTags: { ...typography.caption, fontSize: 12, color: colors.gold, marginTop: 4 },
+  feedStats: { flexDirection: 'row', alignItems: 'center', marginTop: spacing.sm },
+  feedStatText: { ...typography.body, color: colors.textSecondary, marginLeft: 4 },
   feedClapBtn: { flexDirection: 'row', alignItems: 'center' },
   feedStatTextActive: { color: colors.aka, fontWeight: '700' },
 
@@ -1465,8 +1498,8 @@ const styles = StyleSheet.create({
   modalPickerPreview: { width: 180, height: '100%', backgroundColor: colors.indigoRaised },
   modalPickerVideo: { width: '100%', height: '100%' },
   modalPickerSide: { flex: 1, paddingHorizontal: spacing.md, justifyContent: 'center', alignItems: 'center' },
-  modalPickerText: { ...typography.caption, color: colors.gold, marginTop: spacing.sm },
-  modalPickerHint: { ...typography.caption, color: colors.textMuted, fontSize: 10, lineHeight: 15, marginBottom: spacing.md },
+  modalPickerText: { ...typography.button, color: colors.gold, marginTop: spacing.sm },
+  modalPickerHint: { ...typography.caption, color: colors.textMuted, fontSize: 12, lineHeight: 17, marginBottom: spacing.md },
   // 「今すぐ撮る」「ライブラリから選ぶ」のボタン(金色の枠)と「撮り直す」のリンク
   pickRow: { flexDirection: 'row', gap: spacing.sm, marginBottom: spacing.sm },
   pickBtn: {
@@ -1480,11 +1513,11 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: colors.indigo,
   },
-  pickBtnText: { ...typography.caption, color: colors.gold, marginTop: spacing.xs, fontSize: 12 },
-  reRecordText: { ...typography.caption, color: colors.gold, textAlign: 'center', marginTop: spacing.md, textDecorationLine: 'underline' },
+  pickBtnText: { ...typography.button, color: colors.gold, marginTop: spacing.xs },
+  reRecordText: { ...typography.body, color: colors.gold, textAlign: 'center', marginTop: spacing.md, textDecorationLine: 'underline' },
   // 入力欄(概要は複数行)と見出し(金色)
   modalTextarea: { minHeight: 64, textAlignVertical: 'top' },
-  modalLabel: { ...typography.sectionLabel, color: colors.gold, marginBottom: spacing.sm, marginTop: spacing.sm },
+  modalLabel: { ...typography.sectionLabel, fontSize: 12, letterSpacing: 1, color: colors.gold, marginBottom: spacing.sm, marginTop: spacing.sm },
   modalInput: {
     backgroundColor: colors.indigoRaised,
     borderWidth: 1,
